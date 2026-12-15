@@ -73,8 +73,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 
 # v2 (include/zbi_v2.hpp), the version measured in REPORT sections 0-6, for
-# v2-against-v3 comparisons (compare/run_r8pair_v3.py): build/v2/zbi_r8bench.
-# Only this tool still builds against v2; the others use v3-only statistics.
+# paired comparisons (compare/run_r8pair_v3.py): build/v2/zbi_r8bench.
+# Only this tool still builds against v2; the others use newer statistics.
 option(ZBI_BUILD_V2 "Also build build/v2/zbi_r8bench from include/zbi_v2.hpp" ON)
 if(ZBI_BUILD_V2)
   set(V2 ${CMAKE_BINARY_DIR}/v2tree)

@@ -1,0 +1,40 @@
+{
+  "programs": {
+    "v3": {
+      "path": "work/v3/zbi_r8bench",
+      "sha256": "2d52c1832a4a1a952e2d13255453594c17aeb36105ed1387f930710bd535168c"
+    },
+    "v4": {
+      "path": "build/zbi_r8bench",
+      "sha256": "01c8a97263eabe62ae44a49ce0acfbc7b553a1a477b713276dece53ed11fdd6d"
+    }
+  },
+  "runner": "build/job_runner_linux",
+  "limit": 512000000,
+  "counts": [
+    1,
+    100000
+  ],
+  "repeats": 20,
+  "seed": 20261105,
+  "nohint": true,
+  "schedule": "per (rep, Q): v3b v4b v4s v3s, reversed on even reps (numbered from 1)",
+  "dense": {
+    "data_sha256": "f55c8d1b7a26355f060ee26cd915027d737259cea72e7d38e4dfaea67aacadf5",
+    "hit_sha256": "ae565c0e97b6b827500e3b6523d704d8c5a0116abef642bebbfebe7990a71fa1",
+    "miss_sha256": "09d875e36eb1d0d58709d1ade704530fc08bee5428afbb2e117dc8c618ab5d8c",
+    "verify_v3_batch": 0,
+    "verify_v4_batch": 0,
+    "verify_v4_single": 0,
+    "verify_v3_single": 0
+  },
+  "sparse": {
+    "data_sha256": "a528ae0215ac64d8ea8816fc6ee591ea1a55e2d9d274c6516312d437b442786d",
+    "hit_sha256": "128dd7faf395922db04c7ec47b9bc1e5a318422efea1ad6664b74641105a2ffc",
+    "miss_sha256": "e043bc503caa2bc5ecd8ad687300778fe9e98cb43655c9e5db7e5bdca2ff8e5b",
+    "verify_v3_batch": 0,
+    "verify_v4_batch": 0,
+    "verify_v4_single": 0,
+    "verify_v3_single": 0
+  }
+}

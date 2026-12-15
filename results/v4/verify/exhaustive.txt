@@ -1,0 +1,13 @@
+   uniform_dense_20M_uint32 maxbatch=1 declared=no: checked=1000014 mismatches=0
+   uniform_dense_20M_uint32 maxbatch=1 declared=yes: checked=1000014 mismatches=0
+   uniform_dense_20M_uint32 maxbatch=5000 declared=no: checked=1000014 mismatches=0
+   uniform_dense_20M_uint32 maxbatch=5000 declared=yes: checked=1000014 mismatches=0
+   uniform_dense_20M_uint32 exhaustive single=0: checked=4294967310 mismatches=0
+   uniform_dense_20M_uint32 exhaustive single=1: checked=4294967310 mismatches=0
+   uniform_sparse_20M_uint32 maxbatch=1 declared=no: checked=1000014 mismatches=0
+   uniform_sparse_20M_uint32 maxbatch=1 declared=yes: checked=1000014 mismatches=0
+   uniform_sparse_20M_uint32 maxbatch=5000 declared=no: checked=1000014 mismatches=0
+   uniform_sparse_20M_uint32 maxbatch=5000 declared=yes: checked=1000014 mismatches=0
+   uniform_sparse_20M_uint32 exhaustive single=0: checked=4294967310 mismatches=0
+   uniform_sparse_20M_uint32 exhaustive single=1: checked=4294967310 mismatches=0
+QUICKSTART_OK

@@ -42,22 +42,21 @@
 //           interpolated position and one SIMD comparison (SSE2 / AVX2 /
 //           AVX-512F, chosen at run time); a window that misses its answer
 //           (1.4% on uniform sparse 200M) bisects the bracket.
-//    A batch announces its demand before it runs (offline decision); single
-//    queries and small batches count it online, by the same rule.  An
-//    optional declared query count (expect_queries) is used as a prediction
-//    that moves the buy points to the first opportunity (learning-augmented
-//    ski rental: map a block at its first access, certify at the first query
-//    on a mapped block, build the table after 4096 probed queries), never
-//    correctness.
+//    packed  for sustained demand, the radix leaves store exact groups of
+//           low bytes copied from the keys. One 64-byte leaf holds the
+//           base position, group boundaries and 56 low bytes. Unrepresented
+//           groups are searched in the original mapped bracket.
+//    The sampled model and both radix formats are bought only after
+//    observing prediction misses. An optional declared query count moves
+//    the purchase points, never the answers.
 //
 //  Semantics: 0-based position of the FIRST occurrence of the key, or -1.
 //  Portable: Windows (ReadFile / MapViewOfFile) and POSIX (pread / mmap).
-//  Single-threaded.  Private memory: directory <= 4.3 MB (grows from 4 KB,
-//  only as far as queries miss) + 1 byte per 64 KB block (+7 once
-//  certificates are used) + the table once built (4 * (2^r + 2) bytes):
-//  <= 21.2 MB for n = 200M.
+//  Single-threaded. For n = 200M, peak index storage including a live
+//  sampled model during a packed build is below 371 MB (decimal).
 // =============================================================================
 #pragma once
+#define ZBI_PACKED_TABLE 1
 #define ZBI_SAMPLED_MODEL 1   // v3: Index::set_sampled_model() exists (tier 3b)
 #include <cstdint>
 #include <cstddef>
@@ -87,10 +86,13 @@
 #if defined(_MSC_VER)
 #  include <intrin.h>
 #  define ZBI_NOINLINE __declspec(noinline)
+#  define ZBI_FORCEINLINE __forceinline
 #elif defined(__GNUC__)
 #  define ZBI_NOINLINE __attribute__((noinline))
+#  define ZBI_FORCEINLINE inline __attribute__((always_inline))
 #else
 #  define ZBI_NOINLINE
+#  define ZBI_FORCEINLINE inline
 #endif
 #if defined(__x86_64__) || defined(_M_X64)
 #  include <immintrin.h>
@@ -575,6 +577,10 @@ struct Stats {
   uint64_t rented = 0;         // queries answered with positioned reads
   uint64_t blocks_certified = 0;  // 64 KB blocks certified arithmetic ("buy the model")
   uint64_t certified = 0;      // queries answered by a certificate (no data access)
+  uint64_t direct = 0;         // confirmed by the two adjacent mapped keys
+  uint64_t packed = 0;         // queries on lossless radix leaves
+  uint64_t packed_fallbacks = 0;
+  double packed_build_ms = 0;
   uint64_t frt = 0;            // queries answered by the fine radix table
   uint64_t frt_fallbacks = 0;  // ... of which needed a search beyond the 16-key window
   double frt_build_ms = 0;     // time spent building the fine radix table
@@ -612,7 +618,7 @@ class Index {
   Index() = default;
   Index(const Index&) = delete;
   Index& operator=(const Index&) = delete;
-  ~Index() { zfree(blk_); zfree(cmem_); zfree(P_); zfree(sam_mem_); }
+  ~Index() { zfree(blk_); zfree(cmem_); zfree(P_); zfree(sam_mem_); zfree(leaves_); }
 
   // ---- the entire "build": O(1) ----------------------------------------
   // Open the file, read n, A[0], A[n-1].  The two endpoints are the initial
@@ -624,16 +630,17 @@ class Index {
     dir_.init(A0_, An_);                                 // no allocation (see KnotDirectory)
     zfree(blk_); blk_ = nullptr;                         // block counters: inline until 64 blocks are touched
     std::memset(hkey_, 0, sizeof hkey_); hcount_ = 0;
-    nblk_ = ((8 + 4 * n_) >> kBlockShift) + 1;
-    A_ = nullptr; map_failed_ = false;
+    nblk_ = ((7 + 4 * n_) >> kBlockShift) + 1;
+    A_ = nullptr; map_failed_ = false; direct_miss_ = false;
     zfree(cmem_); cmem_ = nullptr; cst_ = nullptr; cdem_ = nullptr; ck_ = nullptr;
     any_cert_ = false; any_run_ = false; whole_run_ = false; sweep_ = false; swept_ = false;
     run_hits_ = 0; oor_hits_ = 0;
     cert_after_ = cert_queries_; buy_after_ = buy_units_;
     pscale_ = An_ > A0_ ? (double)(n_ - 1) / (double)(An_ - A0_) : 0.0;
-    zfree(P_); P_ = nullptr; frt_ = false; frt_tried_ = false; gen_q_ = 0; gen_units_ = 0;
-    zfree(sam_mem_); sam_mem_ = nullptr; K_ = nullptr; R_ = nullptr; sam_ = false; sam_tried_ = false; sam_single_ = 0; tick_ = kTick;
-    past_decl_ = false; rent0_ = 0; save0_ = 0;
+    zfree(P_); P_ = nullptr; simd_ = 0; frt_ = false; frt_tried_ = false; gen_q_ = 0; gen_units_ = 0;
+    zfree(leaves_); leaves_ = nullptr; pack_tried_ = false;
+    release_samples(); sam_tried_ = false; sam_single_ = 0; tick_ = kTick;
+    past_decl_ = false; rent0_ = 0; save0_ = pack_save0_ = 0;
     frt_bits_ = 6;
     while (frt_bits_ < 24 && (n_ >> frt_bits_) > (uint64_t)kSlotKeys) ++frt_bits_;
     pred_q_ = 0;
@@ -651,10 +658,14 @@ class Index {
   }
   const KnotDirectory& directory() const { return dir_; }
   uint64_t private_bytes() const {
-    return dir_.bytes() + (blk_ ? nblk_ : 0) + (cmem_ ? 7 * nblk_ : 0) + (P_ ? 4 * ((1ull << frt_bits_) + 2) : 0) +
+    return (leaves_ ? kLeafBytes : 0) + dir_.bytes() + (blk_ ? nblk_ : 0) + (cmem_ ? 7 * nblk_ : 0) +
+           (P_ ? 4 * ((1ull << frt_bits_) + 2) : 0) +
            (sam_mem_ ? 4 * (sJ_ + 2 + (1ull << srb_) + 2) : 0);
   }
   bool fine_table() const { return frt_; }
+  bool packed_table() const { return leaves_ != nullptr; }
+  // Keep only the smaller models if the caller caps private memory.
+  void set_packed_table(bool allowed) { pack_allowed_ = allowed; }
   int simd() const { return simd_; }
   // Rent-or-buy price ratio in reads (default kBuyReads).  0 = always map,
   // 63 = practically never map; only for experiments.
@@ -684,10 +695,10 @@ class Index {
   //     after 256.
   // It also picks the model to build, if any (buy_model()).  A wrong
   // prediction costs at most one fault and one scan per block it overrated
-  // (one file scan in all) and one model build.
+  // (one file scan in all), a sampled model and one radix build.
   void expect_queries(uint64_t q) {
     cert_after_ = cert_queries_; buy_after_ = buy_units_; pred_q_ = q; sweep_ = false;
-    past_decl_ = false; rent0_ = gen_units_; save0_ = sam_regret();
+    past_decl_ = false; rent0_ = gen_units_; save0_ = sam_regret(); pack_save0_ = pack_regret();
     if (!nblk_) return;
     const uint64_t per_block = q / nblk_;
     // Every block will want its certificate at its first query: take them in
@@ -699,7 +710,7 @@ class Index {
 
   // ---- queries ---------------------------------------------------------
   // Any 64-bit integer is accepted; values outside [0, 2^32-1] are absent.
-  int64_t find(int64_t key) {
+  ZBI_FORCEINLINE int64_t find(int64_t key) {
     // O(1) answers first: out of [A0, An] (one unsigned comparison covers
     // negative keys, keys >= 2^32 and both sides), or inside the certified run.
     if ((uint64_t)key - A0_ > (uint64_t)(An_ - A0_)) { ++oor_hits_; return -1; }
@@ -709,6 +720,7 @@ class Index {
     // same kernel cost ~8 ns more per query (one at a time, sparse, 10M
     // queries: 1,142 vs 1,060 ms, measured; the extra call level was the
     // only difference).
+    if (leaves_) { ++st_.queries; ++st_.packed; return packed_one(k); }
     if (frt_) {
       ++st_.queries; ++st_.frt;
       switch (simd_) {
@@ -722,13 +734,46 @@ class Index {
   // out[i] = position of the first occurrence of keys[i], or -1.
   void find_batch(const uint32_t* keys, int64_t* out, size_t m) {
     if (whole_run_) { answer_run(keys, out, m); return; }
-    if (frt_) { run_frt(keys, out, m); return; }
-    if (sam_) { run_sam(keys, out, m, m < (size_t)kLanes); policy_tick(m, m < (size_t)kLanes); return; }
-    // Fewer keys than lanes: one at a time (the same rule as single queries;
-    // no 64-query group state on the stack).
-    if (m < (size_t)kLanes) for (size_t i = 0; i < m; ++i) run_g<1>(keys + i, out + i, 1);
-    else run_g<kGroup>(keys, out, m);
-    policy_tick(m, m < (size_t)kLanes);
+    if (m < (size_t)kLanes) {
+      for (size_t i = 0; i < m; ++i) out[i] = find(keys[i]);
+      return;
+    }
+    // A command can start with a long stretch of out-of-range keys.
+    // They contribute no probe demand. Consume them before planning,
+    // without mapping the file or repeatedly checking the buy points.
+    if (keys[0] - A0_ > An_ - A0_) {
+      size_t prefix = 1;
+      while (prefix < m && keys[prefix] - A0_ > An_ - A0_) ++prefix;
+      std::fill_n(out, prefix, (int64_t)-1);
+      oor_hits_ += prefix;
+      keys += prefix; out += prefix; m -= prefix;
+    }
+    // This command alone can justify first-touch mapping, even when
+    // the caller cannot predict the length of the whole stream.
+    if (buy_after_ && buy_units_ == kUnit * kBuyReads && !map_failed_ && m >= kFirstTouch * nblk_)
+      buy_after_ = 0;
+    while (m) {
+      // Buy only when another query needs answering. A policy check at
+      // the end of the final batch could pay for a model never used.
+      if (gen_q_ >= 1024 && !leaves_ && !frt_) buy_model(false, m);
+      if (leaves_) { run_packed(keys, out, m); return; }
+      if (frt_) { run_frt(keys, out, m); return; }
+      if (sam_) { run_sam(keys, out, m); return; }
+      // Decide within the first large command, as soon as the policy has
+      // enough evidence. Avoid splitting short runs of positioned reads.
+      size_t take = m;
+      if (buy_after_ == 0 && gen_q_ < 4096)
+        take = std::min<size_t>(m, gen_q_ < 1024 ? 1024 : 3072);
+      if (!A_ && buy_after_ && take <= nblk_) {
+        for (size_t i = 0; i < take; ++i) out[i] = find(keys[i]);
+      } else {
+        const size_t done = direct_ready() ? direct_batch(keys, out, take) : 0;
+        if (done < take) run_g<kGroup>(keys + done, out + done, take - done);
+        policy_tick(take, false);
+      }
+      keys += take; out += take; m -= take;
+      if (whole_run_) { answer_run(keys, out, m); return; }
+    }
   }
 
  private:
@@ -739,19 +784,31 @@ class Index {
       ++st_.queries; ++st_.sam; ++sam_single_;
       r = sam_one(k);
       if (r >= 0) ++st_.found;
+    } else if (k == A0_) {
+      ++st_.queries; ++st_.found; return 0;
     } else {
-      run_g<1>(&k, &r, 1);
+      const bool read_done = !A_ && buy_after_ && try_read(k, r);
+      if (!read_done && (!direct_ready() || !direct_one(k, r))) run_g<1>(&k, &r, 1);
     }
     policy_tick(1, true);
     return r;
   }
-  // The model policy runs at most once per 64 queries (it is a few divisions:
-  // per query they would cost more than the decisions are worth).
+  // Check demand every 64 single queries or after a batch of probes.
+  // A batch checks model prices when it has pending work.
   static constexpr uint32_t kTick = 64;
   void policy_tick(size_t m, bool single) {
     if (m < tick_) { tick_ -= (uint32_t)m; return; }
     tick_ = kTick;
-    buy_model(single);
+    // A stream of individual commands can also pay for mapping and
+    // certification. Count only in-range probes, never out-of-range keys.
+    if (!sam_ && !map_failed_ && buy_units_ == kUnit * kBuyReads && gen_q_ >= 2 * nblk_)
+      buy_after_ = 0;
+    if (!swept_ && !sweep_ && cert_queries_ && !direct_miss_ && !dir_.knots_inserted() &&
+        gen_q_ >= nblk_ * (single ? std::max(1, cert_queries_ / 4) : cert_queries_)) {
+      sweep_ = true;
+      cert_after_ = 1;
+    }
+    if (single) buy_model(true);
   }
   // The whole file is one certified arithmetic run (A[i] = A0 + i): every
   // answer is k - A0 or -1, four keys per SSE2 step, no data access.
@@ -816,9 +873,13 @@ class Index {
         if (s < buy_after_) { s = (uint8_t)std::min<int>(s + w, buy_after_); continue; }
         // The block is (or will be) bought: from now on its queries are
         // demand for a certificate, the next tier of the same rule.
-        if (cert_queries_ && cert_ready() && !cst_[b] && ++cdem_[b] >= cert_after_) certify(b);
+        if (cert_queries_ && cert_ready() && !cst_[b] && ++cdem_[b] >= cert_after_) {
+          certify(b);
+          if (whole_run_) break;
+        }
       }
     }
+    if (whole_run_) { planned_ = false; answer_run(keys, out, m); return; }
     // Phase 1, per group of 64 queries (group prefetching): (a) compute every
     // query's bracket and first cache line and prefetch it, (b) inspect the
     // lines.  A query whose first line brackets its key is answered there
@@ -895,6 +956,67 @@ class Index {
     st_.queries += m; st_.out_of_range += noor; st_.found += nrun + neq; st_.certified += nrun;
     gen_q_ += ngen; gen_units_ += planned_ ? ngen : 4 * ngen;    // one-at-a-time queries cost ~4x a batched one
     planned_ = false;
+  }
+
+  // Before the mapping exists there are no cache misses to overlap with
+  // other lanes: positioned reads are synchronous. Prepare the bracket
+  // once, and let the very next query use any newly learned knots.
+  bool try_read(uint32_t k, int64_t& result) {
+    Lane z;
+    z.k = k; z.idx = 0; z.c1 = UINT64_MAX;
+    z.pL = 0; z.kL = A0_; z.pR = n_ - 1; z.kR = An_;
+    dir_.bracket(k, z.pL, z.kL, z.pR, z.kR);
+    if (z.pR == z.pL + 1) finish(z, z.pR, z.kR, &result);
+    else {
+      const uint64_t p = predict(z.pL, z.kL, z.pR, z.kR, k, 1);
+      if (bought(block_of(p))) return false;
+      search_read(z, &result, p);
+    }
+    ++st_.queries; ++gen_q_; gen_units_ += 4;
+    return true;
+  }
+
+  // While the endpoint model still predicts exact lower bounds, check
+  // the two adjacent words directly. A miss disables this shortcut and
+  // retries that query with the ordinary guarded search.
+  bool direct_ready() {
+    if (direct_miss_ || buy_after_ || sweep_ || map_failed_ || any_cert_ || dir_.knots_inserted()) return false;
+    if (!A_ && !(A_ = f_.map(nullptr))) { map_failed_ = true; return false; }
+    return true;
+  }
+  bool direct_one(uint32_t k, int64_t& result) {
+    const uint64_t p = std::max<uint64_t>(1, estimate(k));
+    if (A_[p - 1] >= k || A_[p] < k) { direct_miss_ = true; return false; }
+    touch_mapped(p);
+    result = A_[p] == k ? (int64_t)p : -1;
+    st_.found += result >= 0;
+    ++st_.queries; ++st_.probes; ++st_.direct; ++gen_q_; gen_units_ += 4;
+    return true;
+  }
+
+  size_t direct_batch(const uint32_t* keys, int64_t* out, size_t m) {
+    const uint32_t span = An_ - A0_;
+    const uint32_t* a = A_;
+    uint64_t found = 0, outside = 0, eq = 0;
+    size_t i = 0;
+    for (; i < m; ++i) {
+      if (i + 32 < m) {
+        const uint32_t d = keys[i + 32] - A0_;
+        if (d <= span) prefetch(a + estimate(keys[i + 32]));
+      }
+      const uint32_t k = keys[i], d = k - A0_;
+      if (d > span) { ++outside; out[i] = -1; continue; }
+      if (!d) { ++eq; out[i] = 0; continue; }
+      const uint64_t p = std::max<uint64_t>(1, estimate(k));
+      if (a[p - 1] >= k || a[p] < k) { direct_miss_ = true; break; }
+      touch_mapped(p);
+      out[i] = a[p] == k ? (int64_t)p : -1;
+      found += a[p] == k;
+    }
+    const uint64_t probes = i - outside - eq;
+    st_.queries += i; st_.found += found + eq; st_.out_of_range += outside;
+    st_.probes += probes; st_.direct += probes; gen_q_ += probes; gen_units_ += probes;
+    return i;
   }
 
   // Interleaved (AMAC-style) executor over seeded queries.  Up to 16 are in
@@ -1028,7 +1150,7 @@ class Index {
     const uint64_t p = predict(z.pL, z.kL, z.pR, z.kR, z.k, 1);
     if (any_cert_ && certified(p, z.k, out[z.idx])) return true;
     if (bought(block_of(p))) return plan(z, out);
-    search_read(z, out);
+    search_read(z, out, p);
     return true;
   }
 
@@ -1065,8 +1187,10 @@ class Index {
   void certify(uint64_t b) {
     if (sweep_ && !swept_) {
       swept_ = true;
+      // A failed first certificate is evidence against a full sweep.
+      certify_block(b);
+      if (cst_[b] != 1) return;
       for (uint64_t x = 0; x < nblk_ && !map_failed_; ++x) if (!cst_[x]) certify_block(x);
-      if (!cst_[b]) certify_block(b);
       return;
     }
     certify_block(b);
@@ -1079,7 +1203,7 @@ class Index {
       const uint32_t base = a[0];
       touch_mapped(s);
       if (s) touch_mapped(s - 1);
-      if ((s == 0 || A_[s - 1] < base) && arithmetic(a, len, base, len)) {
+      if ((s == 0 || A_[s - 1] < base) && arithmetic(a, len, base)) {
         state = 1; ck_[b] = base; any_cert_ = true; ++st_.blocks_certified;
       }
     } else {
@@ -1089,15 +1213,14 @@ class Index {
     if (state == 1) extend_run(b);
   }
   // a[i] == base + i for all i < len?  Fails fast, a 64-byte line at a time,
-  // prefetching 2 KB ahead inside the block (avail = len; measured: crossing
-  // into the next block does not help the sweep).
-  static bool arithmetic(const uint32_t* a, uint64_t len, uint32_t base, uint64_t avail) {
+  // prefetching 2 KB ahead inside the block.
+  static bool arithmetic(const uint32_t* a, uint64_t len, uint32_t base) {
     uint64_t i = 0;
 #if ZBI_X86
     __m128i v = _mm_add_epi32(_mm_set1_epi32((int)base), _mm_setr_epi32(0, 1, 2, 3));
     const __m128i c4 = _mm_set1_epi32(4), c8 = _mm_set1_epi32(8), c12 = _mm_set1_epi32(12), c16 = _mm_set1_epi32(16);
     for (; i + 16 <= len; i += 16) {
-      prefetch(a + std::min<uint64_t>(i + 512, avail - 1));               // 2 KB ahead
+      if (i + 512 < len) prefetch(a + i + 512);
       __m128i x = _mm_xor_si128(_mm_loadu_si128((const __m128i*)(a + i)), v);
       x = _mm_or_si128(x, _mm_xor_si128(_mm_loadu_si128((const __m128i*)(a + i + 4)), _mm_add_epi32(v, c4)));
       x = _mm_or_si128(x, _mm_xor_si128(_mm_loadu_si128((const __m128i*)(a + i + 8)), _mm_add_epi32(v, c8)));
@@ -1143,9 +1266,9 @@ class Index {
   // ---- rent path: positioned reads ----------------------------------------
   // Interpolation search with windows sized by the model's own error
   // estimate (binomial bridge between the knots: sigma = sqrt(a*b/span)).
-  // A window that cannot be afforded (> 2 KB) is replaced by a 17-key probe
-  // whose two edge keys become the new, much tighter bracket.
-  void search_read(Lane& z, int64_t* out) {
+  // Until the directory has learned 64 knots, use a short probe for
+  // oversized windows. Afterwards cap them at one half-page.
+  void search_read(Lane& z, int64_t* out, uint64_t first) {
     ++st_.rented;
     const uint32_t k = z.k;
     uint64_t pL = z.pL, pR = z.pR;
@@ -1163,15 +1286,23 @@ class Index {
         lb = pL + 1 + i; v = buf[i];
         break;
       }
-      const uint64_t c = predict(pL, kL, pR, kR, k, rounds);
+      const uint64_t c = rounds == 1 ? first : predict(pL, kL, pR, kR, k, rounds);
       const bool guarded = rounds > kGuard && (rounds & 1);
       const double sigma = std::sqrt((double)(c - pL) * (double)(pR - c) / (double)span);
       uint64_t h = (uint64_t)(kCover * sigma) + 1;
-      if (h > kMaxHalf || h < kProbeHalf || guarded) h = kProbeHalf;
-      const uint64_t lo = (c - pL > h) ? c - h : pL + 1;
-      const uint64_t hi = (pR - c > h) ? c + h : pR - 1;
+      if (h > kMaxHalf) h = dir_.knots_inserted() >= 64 ? kMaxHalf : kProbeHalf;
+      if (h < kProbeHalf || guarded) h = kProbeHalf;
+      // Keep a wide first probe within one 4 KiB page, including on
+      // the last page. A clipped window still contains c, so guarded
+      // rounds retain the same worst-case bound.
+      const uint64_t page = (c + 2) & ~1023ull;
+      const uint64_t lo = std::max({pL + 1, c - std::min(c, h), page ? page - 2 : 0});
+      const uint64_t hi = std::min({pR - 1, c + h, page + 1021});
       const uint32_t cnt = (uint32_t)(hi - lo + 1);
       read(lo, cnt, buf);
+      if (c > lo && buf[c - lo] == k && buf[c - lo - 1] < k) {
+        lb = c; v = k; break;
+      }
       if (rounds == 1) { z.c1 = c; z.x1 = buf[c - lo]; }
       if (buf[0] >= k) { pR = lo; kR = buf[0]; continue; }           // answer <= lo
       if (buf[cnt - 1] < k) { pL = hi; kL = buf[cnt - 1]; continue; } // answer > hi
@@ -1215,7 +1346,9 @@ class Index {
     if (v == z.k) { ++st_.found; out[z.idx] = (int64_t)lb; } else out[z.idx] = -1;
   }
 
-
+  void release_samples() {
+    zfree(sam_mem_); sam_mem_ = nullptr; K_ = R_ = nullptr; sam_ = false;
+  }
 
   // ---- tier 3b: the sampled model ----------------------------------------------
   // K[j] = A[min(j*256, n-1)], j = 0..J (one key per KB of the file), and a
@@ -1237,8 +1370,7 @@ class Index {
   // lines of a group are prefetched together, in a second round.
   //   The point is the build: it reads n/256 keys (one line per KB, ~25 ms
   // for 200M keys) where the fine table reads all n (~126 ms).  So it is the
-  // cheap model between probing (nothing built) and the table, and the
-  // model ladder becomes a three-option ski rental (buy_model()).
+  // cheap model between probing and either radix layout.
   static constexpr int kSamShift = 8;                  // a sample every 256 keys
   uint32_t sslot(uint32_t x) const { return (uint32_t)(((uint64_t)(x - A0_) * smul_) >> 32); }
   void build_sam() {
@@ -1277,12 +1409,15 @@ class Index {
   // Last sample below k (K[j] < k <= K[j+1]), searched from j (known below k)
   // up to r1 (known above): a few steps on uniform data, bisection on skew.
   uint64_t sam_below(uint32_t k, uint64_t j, uint64_t r1) const {
+    // A single sample in the slot is common; use a conditional move.
+    if (r1 - j <= 2) return j + (K_[j + 1] < k);
     if (r1 - j > 4) {
       uint64_t len = r1 - j;
       while (len > 1) { const uint64_t h = len >> 1; if (K_[j + h] < k) { j += h; len -= h; } else len = h; }
       return j;
     }
-    while (j + 1 < r1 && K_[j + 1] < k) ++j;
+    j += (K_[j + 1] < k) + (K_[j + 2] < k);
+    if (j + 1 < r1 && K_[j + 1] < k) ++j;
     return j;
   }
   // The bracket of k: lo = pos(s) + 1, hi = pos(s+1), so A[lo-1] < k <= A[hi];
@@ -1348,7 +1483,7 @@ class Index {
   // then the predicted lines, then compare; the queries whose answer is in a
   // neighbour line get it prefetched and compared in a second round (the
   // misses of each round overlap).
-  void run_sam(const uint32_t* keys, int64_t* out, size_t m, bool single) {
+  void run_sam(const uint32_t* keys, int64_t* out, size_t m) {
     const bool hr = any_run_;
     const uint32_t rkey = run_key_, rspan = run_span_, span0 = An_ - A0_;
     const uint64_t rpos = run_pos_;
@@ -1402,33 +1537,16 @@ class Index {
       nsam += np;
     }
     st_.queries += m; st_.out_of_range += noor; st_.found += nrun + neq + nfound; st_.certified += nrun; st_.sam += nsam;
-    if (single) sam_single_ += nsam;
   }
 
-  // ---- which model to buy: a three-option ski rental -----------------------------
-  // Options: keep probing (nothing built), the sampled model (reads n/256
-  // keys), the fine radix table (reads all n keys).  Prices measured on the
-  // reference VM under the R8 protocol (200M uniform keys, data warmed
-  // before each run; least squares over 1M / 10M / 50M queries), ns:
-  //                              build (beyond probing)   query, batched / one at a time
-  //   probing                    0                        ~65 / ~220
-  //   sampled model              ~32 per sample (25 ms)   ~29 / ~90
-  //   fine radix table           ~30 per slot (126 ms)    ~22 / ~73
-  // so for 200M keys: the model from ~0.7M batched (~0.2M single) queries
-  // on, the table from ~14M batched (~6M single) queries on.
-  // A model is bought only on data the 2-knot model does not fit: knots are
-  // being inserted (a dense key set never inserts one), and 1024 probed
-  // queries (4096 for the table) have shown it.
-  //   Declared count (expect_queries): r queries are left, so the option with
-  // the least build + r x price is bought, re-chosen at every step (the table
-  // replaces the model only if the rest of the declaration repays it).
-  //   Past the declared count, or without one, each step is a ski rental: it
-  // is bought once the extra work already spent ("rent") equals its build
-  // ("buy"): the model once probing has cost its build, the table once the
-  // model's queries have cost the table's build more than the table would have.
-  // That is 2-competitive per step (the classic break-even argument).
-  static constexpr double kProbeNs[2] = {65, 220}, kSamNs[2] = {29, 90}, kFrtNs[2] = {22, 73};
-  static constexpr double kSamBuildNs = 32, kFrtBuildNs = 30;
+  // Cost estimates in ns for the shared policy (see REPORT 7.10).
+  // Compare build + remaining lookups when demand is declared. Otherwise
+  // accrue the estimated cost of probing, then the extra cost of using
+  // samples over either radix layout. Only a populated knot directory
+  // can trigger a purchase. Prices affect speed, never correctness.
+  static constexpr double kProbeNs[2] = {130, 390}, kSamNs[2] = {29, 90}, kFrtNs[2] = {22, 73};
+  static constexpr double kSamBuildNs = 14, kFrtBuildNs = 30;
+  static constexpr double kPackNs[2] = {15, 42}, kLeafBuildNs = 32;
   static constexpr double kBisectNs = 300;   // a bisection of a 256-key bracket: ~5 dependent misses
   // What the table would have saved on the model's queries so far (its
   // bisections included: on skewed data the model is dearer).
@@ -1436,31 +1554,180 @@ class Index {
     return (double)(st_.sam - sam_single_) * (kSamNs[0] - kFrtNs[0]) + (double)sam_single_ * (kSamNs[1] - kFrtNs[1]) +
            (double)st_.sam_bisected * kBisectNs;
   }
-  void buy_model(bool single) {
-    if (frt_tried_ || map_failed_ || n_ < 64 || n_ > 0xFFFFFFF0ull || dir_.knots_inserted() < 64) return;
+  double pack_regret() const {
+    return (double)(st_.sam - sam_single_) * (kSamNs[0] - kPackNs[0]) +
+           (double)sam_single_ * (kSamNs[1] - kPackNs[1]);
+  }
+  void buy_model(bool single, size_t pending = 0) {
+    if (leaves_ || frt_tried_ || map_failed_ || n_ < 64 || n_ > 0xFFFFFFF0ull || dir_.knots_inserted() < 64) return;
     const bool can_sam = !sam_ && !sam_tried_ && sam_allowed_ && n_ >= 65536, can_frt = frt_allowed_;
     if (!can_sam && !can_frt) return;
     const double bs = kSamBuildNs * (double)(((n_ - 1) >> kSamShift) + 1), bf = kFrtBuildNs * (double)(1ull << frt_bits_);
+    const bool can_pack = can_frt && pack_allowed_ && !pack_tried_;
+    const double bp = kLeafBuildNs * kLeaves;
     const int md = single ? 1 : 0;
     const uint64_t done = st_.queries + run_hits_ + oor_hits_;
-    if (pred_q_ > done) {                                    // declared queries left: least total
-      const double r = (double)(pred_q_ - done), never = 1e300;
+    if (pred_q_ > done || pending) {
+      // The current batch is a lower bound on remaining demand. If
+      // even that repays a build, there is no need to wait for rent.
+      const double r = (double)std::max<uint64_t>(pending, pred_q_ > done ? pred_q_ - done : 0), never = 1e300;
       // the model's price as observed: + its bisections (skewed data)
       const double sp = kSamNs[md] + (st_.sam >= 4096 ? kBisectNs * (double)st_.sam_bisected / (double)st_.sam : 0.0);
       const double stay = r * (sam_ ? sp : kProbeNs[md]);
       const double cs = can_sam ? bs + r * kSamNs[md] : never;
       const double cf = can_frt ? bf + r * kFrtNs[md] : never;
-      if (cf < stay && cf <= cs) { if (sam_ || gen_q_ >= 4096) build_frt(); }
-      else if (cs < stay && gen_q_ >= 1024) build_sam();
-      return;
+      const double cp = can_pack ? bp + r * kPackNs[md] : never;
+      if (cp < stay && cp <= cs && cp <= cf) {
+        if (gen_q_ >= 1024) build_packed();
+        return;
+      }
+      if (cf < stay && cf <= cs) { if (sam_ || gen_q_ >= 4096) build_frt(); return; }
+      if (cs < stay && gen_q_ >= 1024) { build_sam(); return; }
+      if (pred_q_ > done) return;
     }
     // Past the declaration the rent starts from zero: the declared queries
     // were already settled by the choice above.
-    if (pred_q_ && !past_decl_) { past_decl_ = true; rent0_ = gen_units_; save0_ = sam_regret(); }
+    if (pred_q_ && !past_decl_) { past_decl_ = true; rent0_ = gen_units_; save0_ = sam_regret(); pack_save0_ = pack_regret(); }
     const double rent = (double)(gen_units_ - rent0_) * kProbeNs[0];
-    if (sam_) { if (can_frt && sam_regret() - save0_ >= bf) build_frt(); return; }
+    if (sam_) {
+      if (can_pack && pack_regret() - pack_save0_ >= bp) build_packed();
+      else if (can_frt && sam_regret() - save0_ >= bf) build_frt();
+      return;
+    }
     if (can_sam) { if (gen_q_ >= 1024 && rent >= bs) build_sam(); return; }
-    if (gen_q_ >= 4096 && rent >= bf) build_frt();       // no model possible: probing -> table
+    if (can_frt && gen_q_ >= 4096 && rent >= bf) build_frt();       // no model possible: probing -> table
+  }
+
+  // Materialise the data in the radix leaves only when repeated lookups
+  // can amortise the copy. Each leaf covers three consecutive 256-key
+  // prefixes. The high 24 bits are implicit in (leaf, group); the low
+  // bytes, including duplicates, are copied in original position order.
+  struct Leaf {
+    uint32_t base;
+    uint8_t edge[4];   // cumulative group ends, 57 means "past this leaf"
+    uint8_t low[56];
+  };
+  static_assert(sizeof(Leaf) == 64, "one cache line per leaf");
+  static constexpr size_t kLeaves = ((1u << 24) + 2) / 3;
+  static constexpr size_t kLeafBytes = (kLeaves + 1) * sizeof(Leaf);
+
+  // Pack 16 low bytes and the corresponding prefix distances, saturated
+  // at 127. No key precedes the current leaf, so unsigned subtraction
+  // followed by a logical shift gives a non-negative distance.
+#if ZBI_X86
+  static __m128i pack16(const uint32_t* a, __m128i base, uint8_t* dst) {
+    const __m128i x0 = _mm_loadu_si128((const __m128i*)(a + 0));
+    const __m128i x1 = _mm_loadu_si128((const __m128i*)(a + 4));
+    const __m128i x2 = _mm_loadu_si128((const __m128i*)(a + 8));
+    const __m128i x3 = _mm_loadu_si128((const __m128i*)(a + 12));
+    const __m128i mask = _mm_set1_epi32(255);
+    const __m128i lo = _mm_packs_epi32(_mm_and_si128(x0, mask), _mm_and_si128(x1, mask));
+    const __m128i hi = _mm_packs_epi32(_mm_and_si128(x2, mask), _mm_and_si128(x3, mask));
+    _mm_storeu_si128((__m128i*)dst, _mm_packus_epi16(lo, hi));
+    const __m128i m0 = _mm_srli_epi32(_mm_sub_epi32(x0, base), 8);
+    const __m128i m1 = _mm_srli_epi32(_mm_sub_epi32(x1, base), 8);
+    const __m128i m2 = _mm_srli_epi32(_mm_sub_epi32(x2, base), 8);
+    const __m128i m3 = _mm_srli_epi32(_mm_sub_epi32(x3, base), 8);
+    return _mm_packs_epi16(_mm_packs_epi32(m0, m1), _mm_packs_epi32(m2, m3));
+  }
+  static uint32_t group_end(__m128i a, __m128i b, __m128i c, char j) {
+    const __m128i v = _mm_set1_epi8(j);
+    const uint64_t x = _mm_movemask_epi8(_mm_cmpgt_epi8(v, a));
+    const uint64_t y = _mm_movemask_epi8(_mm_cmpgt_epi8(v, b));
+    const uint64_t z = _mm_movemask_epi8(_mm_cmpgt_epi8(v, c));
+    return (uint32_t)ctz64(~(x | (y << 16) | (z << 32)));
+  }
+#endif
+  uint32_t fill_leaf(Leaf& l, uint32_t prefix, uint32_t p) const {
+    uint32_t j = 0;
+#if ZBI_X86
+    if (n_ - p >= 48) {
+      const __m128i start = _mm_set1_epi32((int)(prefix << 8));
+      const __m128i a = pack16(A_ + p, start, l.low);
+      const __m128i b = pack16(A_ + p + 16, start, l.low + 16);
+      const __m128i c = pack16(A_ + p + 32, start, l.low + 32);
+      l.edge[1] = (uint8_t)group_end(a, b, c, 1);
+      l.edge[2] = (uint8_t)group_end(a, b, c, 2);
+      l.edge[3] = (uint8_t)group_end(a, b, c, 3);
+      if (l.edge[3] < 48) return p + l.edge[3];
+      j = (l.edge[1] < 48) + (l.edge[2] < 48);
+      p += 48;
+    }
+#endif
+    for (; j < 3; ++j) {
+      while (p < n_ && (A_[p] >> 8) == prefix + j) {
+        if (p - l.base < 56) l.low[p - l.base] = (uint8_t)A_[p];
+        ++p;
+      }
+      l.edge[j + 1] = (uint8_t)std::min(57u, p - l.base);
+    }
+    return p;
+  }
+
+  void build_packed() {
+    pack_tried_ = true;
+    const auto start = std::chrono::steady_clock::now();
+    if (!A_ && !(A_ = f_.map(nullptr))) { map_failed_ = true; return; }
+    Leaf* leaves = static_cast<Leaf*>(zalloc_table(kLeafBytes));
+    if (!leaves) return;   // keep the live model on allocation failure
+    uint32_t p = 0;
+    for (uint32_t s = 0; s < kLeaves; ++s) {
+      Leaf& l = leaves[s];
+      l.base = p;
+      if (p == n_ || (A_[p] >> 8) / 3 != s) continue;  // zero ends from zalloc_table
+      prefetch(A_ + std::min<uint64_t>(n_ - 1, (uint64_t)p + 2048));
+      p = fill_leaf(l, 3 * s, p);
+    }
+    leaves[kLeaves].base = p;
+    leaves_ = leaves;
+    release_samples();
+    st_.blocks_mapped = nblk_;
+    st_.packed_build_ms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+  }
+
+  // Match all low bytes in parallel, retaining only the exact group.
+  // The first set bit gives the first occurrence even for repeated bytes.
+  ZBI_FORCEINLINE int64_t packed_one(uint32_t k) {
+    const uint32_t prefix = k >> 8, s = prefix / 3, j = prefix % 3;
+    const Leaf& l = leaves_[s];
+    const uint32_t begin = l.edge[j], end = l.edge[j + 1];
+    // An overflow implies a nonempty original interval.
+    // Search the complete original interval, including any duplicate
+    // run straddling the last copied byte.
+    if (end > 56) {
+      ++st_.packed_fallbacks;
+      const uint32_t hi = leaves_[s + 1].base;
+      const int64_t r = line_bisect(k, l.base, std::min<uint64_t>(hi, n_ - 1));
+      st_.found += r >= 0;
+      return r;
+    }
+#if ZBI_X86
+    const __m128i v = _mm_set1_epi8((char)k);
+    const auto* a = reinterpret_cast<const uint8_t*>(&l);
+    const auto matches = [v](const uint8_t* p) -> uint64_t {
+      return (unsigned)_mm_movemask_epi8(_mm_cmpeq_epi8(_mm_loadu_si128((const __m128i*)p), v));
+    };
+    const uint64_t bits = (matches(a) | (matches(a + 16) << 16) |
+                          (matches(a + 32) << 32) | (matches(a + 48) << 48)) >> 8;
+    const uint64_t valid = bits & ((1ull << end) - (1ull << begin));
+    const int offset = ctz64(valid | (1ull << 56));
+    st_.found += valid != 0;
+    return ((int64_t)l.base + offset) | -(int64_t)(valid == 0);
+#else
+    for (uint32_t i = begin; i < end; ++i)
+      if (l.low[i] == (uint8_t)k) { ++st_.found; return (int64_t)l.base + i; }
+    return -1;
+#endif
+  }
+  void run_packed(const uint32_t* keys, int64_t* out, size_t m) {
+    uint64_t outside = 0;
+    for (size_t i = 0; i < m; ++i) {
+      if (i + 64 < m) prefetch(leaves_ + ((keys[i + 64] >> 8) / 3));
+      const uint32_t k = keys[i];
+      if (k - A0_ > An_ - A0_) { out[i] = -1; ++outside; }
+      else out[i] = packed_one(k);
+    }
+    st_.queries += m; st_.out_of_range += outside; st_.packed += m - outside;
   }
 
   // ---- tier 4: the fine radix table ------------------------------------------
@@ -1509,6 +1776,7 @@ class Index {
     aoff_ = ((uintptr_t)A_ >> 2) & 15;
     simd_ = simd_level();
     if (const char* e = std::getenv("ZBI_SIMD")) simd_ = std::min(simd_, std::atoi(e));   // experiments only
+    release_samples();
     frt_ = true;
   }
   // Answer beyond the window: bisect the exact bracket [lo, hi).  (Measured:
@@ -1627,7 +1895,7 @@ class Index {
   uint32_t hcount_ = 0;
   uint64_t nblk_ = 0, n_ = 0;
   uint32_t A0_ = 0, An_ = 0;
-  bool map_failed_ = false, planned_ = false;
+  bool map_failed_ = false, planned_ = false, direct_miss_ = false;
   double pscale_ = 0.0;           // (n-1) / (An-A0)
   uint8_t buy_units_ = kUnit * kBuyReads;
   uint8_t buy_after_ = kUnit * kBuyReads;  // = buy_units_, or /8 under expect_queries()
@@ -1648,6 +1916,8 @@ class Index {
   // counters of find()'s O(1) paths; a type that int64_t answers cannot alias
   unsigned long long run_hits_ = 0, oor_hits_ = 0;
   mutable Stats view_;
+  Leaf* leaves_ = nullptr;
+  bool pack_allowed_ = true, pack_tried_ = false;
   // the fine radix table (tier 4)
   uint64_t pred_q_ = 0;           // declared query count (0 = none)
   uint32_t* P_ = nullptr;         // 2^r + 2 positions
@@ -1667,7 +1937,7 @@ class Index {
   uint32_t tick_ = kTick;         // queries until the policy runs again
   bool past_decl_ = false;        // the declared count has been used up (buy_model)
   uint64_t rent0_ = 0;            // probing units, ...
-  double save0_ = 0;              // ... and table savings at that moment
+  double save0_ = 0, pack_save0_ = 0;              // ... and table savings at that moment
   Stats st_;
 };
 

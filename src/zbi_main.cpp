@@ -98,7 +98,10 @@ struct Session {
       std::printf("# sampled model: built in %.1f ms, %llu answers (%llu in the neighbour line, %llu bisected)\n",
                   st.sam_build_ms, (unsigned long long)st.sam, (unsigned long long)(st.sam_fallbacks - st.sam_bisected),
                   (unsigned long long)st.sam_bisected);
-    if (index.fine_table())
+    if (index.packed_table())
+      std::printf("# packed radix leaves: built in %.1f ms, %llu answers (%llu overflow searches)\n",
+                  st.packed_build_ms, (unsigned long long)st.packed, (unsigned long long)st.packed_fallbacks);
+    else if (index.fine_table())
       std::printf("# fine radix table: built in %.1f ms, %llu answers (%llu bisected in the slot)\n",
                   st.frt_build_ms, (unsigned long long)st.frt, (unsigned long long)st.frt_fallbacks);
     else

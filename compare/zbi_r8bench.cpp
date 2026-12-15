@@ -201,6 +201,9 @@ static int real_main(const std::vector<fs::path>& argv) {
   // Ladder ablations, set before the timer (both settings survive open()).
   if (std::getenv("ZBI_NOSAM")) s.zbi.set_sampled_model(false);
   if (std::getenv("ZBI_NOTABLE")) s.zbi.set_fine_table(false);
+#ifdef ZBI_PACKED_TABLE
+  if (std::getenv("ZBI_NOPACK")) s.zbi.set_packed_table(false);
+#endif
 #endif
   auto nh = std::stoull(argv[5].string()), nm = std::stoull(argv[6].string());
   s.declared_q = nh + nm;
@@ -225,6 +228,10 @@ static int real_main(const std::vector<fs::path>& argv) {
     std::cerr << "{\"queries\":" << st.queries << ",\"out_of_range\":" << st.out_of_range << ",\"reads\":" << st.reads
               << ",\"probes\":" << st.probes << ",\"blocks_mapped\":" << st.blocks_mapped << ",\"certified\":" << st.certified
               << ",\"model\":" << st.sam << ",\"model_fallbacks\":" << st.sam_fallbacks << ",\"model_bisected\":" << st.sam_bisected << ",\"model_build_ms\":" << st.sam_build_ms
+#ifdef ZBI_PACKED_TABLE
+              << ",\"packed\":" << st.packed << ",\"packed_build_ms\":" << st.packed_build_ms
+              << ",\"packed_fallbacks\":" << st.packed_fallbacks << ",\"direct\":" << st.direct
+#endif
               << ",\"table\":" << st.frt << ",\"table_fallbacks\":" << st.frt_fallbacks << ",\"table_build_ms\":" << st.frt_build_ms << "}\n";
   }
 #endif

@@ -6,6 +6,7 @@
 # SOSD sparse file and on the skewed and tiny files.  (Batches always use the
 # SSE2 kernel, covered by verify_final.sh and verify_table.sh.)
 . "$(dirname "$0")/env.sh"; A=$ZBI_ADV
+export ZBI_NOPACK=1  # exercise the original table kernels
 S=$SOSD_DATA/uniform_sparse_200M_uint32
 run() { local cpu=$1 simd=$2 out=$3; shift 3; for f in "$@"; do
   ZBI_SIMD=$simd ZBI_SINGLE=1 ZBI_EXPECT=1000000000000 pin $cpu $B/verify $f exhaustive >> $R/$out 2>/dev/null

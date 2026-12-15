@@ -1,0 +1,18 @@
+model,batch          exit=0  checked=4294967310 mismatches=0
+model,single         exit=0  checked=4294967310 mismatches=0
+packed,batch         exit=0  checked=4294967310 mismatches=0
+packed,single        exit=0  checked=4294967310 mismatches=0
+table,batch          exit=0  checked=4294967310 mismatches=0
+table,single         exit=0  checked=4294967310 mismatches=0
+table,single,AVX2    exit=0  checked=4294967310 mismatches=0
+table,single,SSE2    exit=0  checked=4294967310 mismatches=0
+random almost: checked=10014 found=6438 mismatches=0 time=0.0s reads=0 probes=6648 blocks_mapped=1 blocks_certified=0 certified=0 table=0 model=0 model_fallbacks=0 model_bisected=0 packed=0 overflow=0 direct=64 dir_slots=0 dir_bits=0
+random run: checked=10014 found=6439 mismatches=0 time=0.0s reads=0 probes=0 blocks_mapped=1 blocks_certified=1 certified=6442 table=0 model=0 model_fallbacks=0 model_bisected=0 packed=0 overflow=0 direct=0 dir_slots=0 dir_bits=0
+random spill: checked=100014 found=48768 mismatches=0 time=0.1s reads=0 probes=1412 blocks_mapped=5 blocks_certified=0 certified=0 table=0 model=0 model_fallbacks=0 model_bisected=0 packed=98941 overflow=5019 direct=0 dir_slots=173 dir_bits=10
+random almost: checked=10014 found=6439 mismatches=0 time=0.0s reads=0 probes=6634 blocks_mapped=1 blocks_certified=0 certified=0 table=0 model=0 model_fallbacks=0 model_bisected=0 packed=0 overflow=0 direct=269 dir_slots=0 dir_bits=0
+random run: checked=10014 found=6440 mismatches=0 time=0.0s reads=0 probes=0 blocks_mapped=1 blocks_certified=1 certified=6443 table=0 model=0 model_fallbacks=0 model_bisected=0 packed=0 overflow=0 direct=0 dir_slots=0 dir_bits=0
+random spill: checked=100014 found=48761 mismatches=0 time=0.1s reads=0 probes=2200 blocks_mapped=5 blocks_certified=0 certified=0 table=0 model=0 model_fallbacks=0 model_bisected=0 packed=98569 overflow=4997 direct=0 dir_slots=191 dir_bits=10
+random data/uniform_sparse_20M_uint32: checked=10014 found=4253 mismatches=0 time=0.0s reads=6 probes=18500 blocks_mapped=1220 blocks_certified=0 certified=0 table=0 model=0 model_fallbacks=0 model_bisected=0 packed=0 overflow=0 direct=0 dir_slots=6493 dir_bits=16
+random data/uniform_sparse_20M_uint32: checked=15014 found=6425 mismatches=0 time=0.0s reads=6 probes=18500 blocks_mapped=1221 blocks_certified=0 certified=0 table=0 model=4688 model_fallbacks=1516 model_bisected=13 packed=0 overflow=0 direct=0 dir_slots=6493 dir_bits=16
+random spill: checked=100014 found=48761 mismatches=0 time=0.0s reads=0 probes=5950 blocks_mapped=5 blocks_certified=0 certified=0 table=91586 model=0 model_fallbacks=0 model_bisected=0 packed=0 overflow=0 direct=0 dir_slots=362 dir_bits=12
+VERIFY_PATHS_OK uniform_sparse_20M_uint32

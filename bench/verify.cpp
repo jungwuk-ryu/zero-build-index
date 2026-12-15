@@ -73,6 +73,7 @@ int main(int argc, char** argv) {
   }
   if (getenv("ZBI_NOMAP")) idx.set_mapping(false);
   if (getenv("ZBI_NOTABLE")) idx.set_fine_table(false);    // ladder ablations
+  if (getenv("ZBI_NOPACK")) idx.set_packed_table(false);
   if (getenv("ZBI_NOSAM")) idx.set_sampled_model(false);
   const bool exhaustive = !strcmp(argv[2], "exhaustive");
   const int buy_arg = exhaustive ? 3 : 5;
@@ -83,14 +84,17 @@ int main(int argc, char** argv) {
   // 64-bit API edge cases
   const int64_t edge[] = {INT64_MIN, -4294967296ll, -1, 0, 1, (int64_t)A[0] - 1, A[0], (int64_t)A[0] + 1,
                           (int64_t)A[n - 1] - 1, A[n - 1], (int64_t)A[n - 1] + 1, 4294967295ll, 4294967296ll, INT64_MAX};
+  uint64_t edge_found = 0;
   for (int64_t e : edge) {
     const int64_t want = (e < 0 || e > 0xFFFFFFFFll) ? -1 : truth((uint32_t)e);
     const int64_t got = idx.find(e);
+    edge_found += want >= 0;
     ++checked; if (got != want) { ++bad; fprintf(stderr, "EDGE MISMATCH key=%lld got=%lld want=%lld\n", (long long)e, (long long)got, (long long)want); }
   }
   if (exhaustive) {
     const size_t B = 1u << 20;
-    const bool single = getenv("ZBI_SINGLE") != nullptr;   // exercise the single-query path (find) instead of batches
+    const char* mode = getenv("ZBI_SINGLE");
+    const bool single = mode && atoi(mode) != 0;   // exercise the single-query path (find) instead of batches
     std::vector<uint32_t> keys(B); std::vector<int64_t> out(B);
     uint64_t j = 0;                                    // first index with A[j] >= v
     for (uint64_t v0 = 0; v0 < (1ull << 32); v0 += B) {
@@ -108,9 +112,9 @@ int main(int argc, char** argv) {
       if ((v0 >> 20) % 512 == 511) { fprintf(stderr, "  .. %llu/4096 Mi values, %.0f s, mismatches %llu\n", (unsigned long long)((v0 + B) >> 20), secs(t0), (unsigned long long)bad); }
     }
     const zbi::Stats& st = idx.stats();
-    printf("exhaustive%s %s: checked=%llu present_values=%llu mismatches=%llu time=%.1fs blocks_mapped=%llu blocks_certified=%llu certified=%llu table=%llu table_fallbacks=%llu model=%llu model_fallbacks=%llu model_bisected=%llu simd=%d\n", single ? " (single)" : "", argv[1],
+    printf("exhaustive%s %s: checked=%llu present_values=%llu mismatches=%llu time=%.1fs packed=%llu blocks_mapped=%llu blocks_certified=%llu certified=%llu table=%llu table_fallbacks=%llu model=%llu model_fallbacks=%llu model_bisected=%llu simd=%d\n", single ? " (single)" : "", argv[1],
            (unsigned long long)checked, (unsigned long long)found, (unsigned long long)bad, secs(t0),
-           (unsigned long long)st.blocks_mapped, (unsigned long long)st.blocks_certified, (unsigned long long)st.certified,
+           (unsigned long long)st.packed, (unsigned long long)st.blocks_mapped, (unsigned long long)st.blocks_certified, (unsigned long long)st.certified,
            (unsigned long long)st.frt, (unsigned long long)st.frt_fallbacks, (unsigned long long)st.sam,
            (unsigned long long)st.sam_fallbacks, (unsigned long long)st.sam_bisected, idx.simd());
   } else {
@@ -128,9 +132,10 @@ int main(int argc, char** argv) {
       const uint32_t e[] = {0, A[0] - 1, A[0], A[0] + 1, A[n - 1] - 1, A[n - 1], A[n - 1] + 1, 0xFFFFFFFFu};
       return e[rng() % 8];
     };
+    const bool fixed_batch = getenv("ZBI_FIXED_BATCH") != nullptr;
     uint64_t done = 0;
     while (done < count) {
-      const size_t m = maxbatch <= 1 ? 1 : 1 + (size_t)(rng() % maxbatch);
+      const size_t m = maxbatch <= 1 ? 1 : fixed_batch ? maxbatch : 1 + (size_t)(rng() % maxbatch);
       const size_t len = (size_t)std::min<uint64_t>(m, count - done);
       keys.resize(len); out.resize(len);
       for (size_t i = 0; i < len; ++i) keys[i] = gen();
@@ -144,12 +149,29 @@ int main(int argc, char** argv) {
       done += len; checked += len;
     }
     const zbi::Stats& st = idx.stats();
-    printf("random %s: checked=%llu found=%llu mismatches=%llu time=%.1fs reads=%llu probes=%llu blocks_mapped=%llu blocks_certified=%llu certified=%llu table=%llu model=%llu model_fallbacks=%llu model_bisected=%llu dir_slots=%llu dir_bits=%d\n",
+    printf("random %s: checked=%llu found=%llu mismatches=%llu time=%.1fs reads=%llu probes=%llu blocks_mapped=%llu blocks_certified=%llu certified=%llu table=%llu model=%llu model_fallbacks=%llu model_bisected=%llu packed=%llu overflow=%llu direct=%llu dir_slots=%llu dir_bits=%d\n",
            argv[1], (unsigned long long)checked, (unsigned long long)found, (unsigned long long)bad, secs(t0),
            (unsigned long long)st.reads, (unsigned long long)st.probes, (unsigned long long)st.blocks_mapped,
            (unsigned long long)st.blocks_certified, (unsigned long long)st.certified, (unsigned long long)st.frt,
            (unsigned long long)st.sam, (unsigned long long)st.sam_fallbacks, (unsigned long long)st.sam_bisected,
+           (unsigned long long)st.packed, (unsigned long long)st.packed_fallbacks, (unsigned long long)st.direct,
            (unsigned long long)idx.directory().occupied_slots(), idx.directory().bits());
+  }
+  const auto& st = idx.stats();
+  if (st.queries != checked || st.found != found + edge_found) {
+    fprintf(stderr, "incorrect query or hit counts\n");
+    return 1;
+  }
+  if (const char* path = getenv("ZBI_REQUIRE")) {
+    const bool used = (!strcmp(path, "packed") && st.packed && !idx.sampled_model()) ||
+                      (!strcmp(path, "overflow") && st.packed_fallbacks) ||
+                      (!strcmp(path, "direct") && st.direct) ||
+                      (!strcmp(path, "table") && st.frt && !idx.sampled_model()) ||
+                      (!strcmp(path, "deferred") && st.probes && idx.directory().knots_inserted() >= 64 &&
+                       !idx.sampled_model() && !idx.fine_table() && !idx.packed_table()) ||
+                      (!strcmp(path, "model") && st.sam) ||
+                      (!strcmp(path, "cert") && st.certified);
+    if (!used) { fprintf(stderr, "required path not reached: %s\n", path); return 1; }
   }
   return bad ? 1 : 0;
 }
