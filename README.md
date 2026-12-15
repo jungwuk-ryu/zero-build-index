@@ -10,6 +10,10 @@ SOSD의 dense와 sparse 모두 [같은 C++17 헤더](include/zbi.hpp)를 사용�
 
 ## v5와 팀 기준선 비교
 
+**팀 최종 구현은 RadixSpline입니다.** 아래 표와 그래프의 RadixSpline(RS) 수치는
+팀 중간보고서를 바탕으로 재구현한 [`ChunkedRS`](bench/baselines.hpp)를 측정한 결과입니다.
+팀 최종 소스와 v5를 직접 비교한 측정값은 아직 없습니다.
+
 **질의 수를 미리 알리고 묶음으로 검색했을 때, 400쌍 모두 v5가 기준 구현보다 빨랐습니다.**
 비교 기준은 새 프로세스에서 **초기 빌드와 모든 질의 처리에 걸린 총시간**입니다.
 dense와 sparse에서 질의 1건부터 5천만 건까지 10가지 규모로 [다섯 기준선](#비교-대상-코드)을 각각 v5와 비교했습니다.
@@ -20,7 +24,7 @@ dense와 sparse에서 질의 1건부터 5천만 건까지 10가지 규모로 [�
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/v5_vs_team.dark.svg">
-  <img src="docs/figures/v5_vs_team.light.svg" width="100%" alt="dense와 sparse에서 질의 수별로 R8, CRR, RadixSpline, BS, bs0의 총시간을 v5와 비교한 표. 최소 배율은 sparse 3만 건의 bs0 대비 1.27배입니다.">
+  <img src="docs/figures/v5_vs_team.light.svg" width="100%" alt="dense와 sparse에서 질의 수별로 RadixSpline 재구현, R8, CRR, BS, bs0의 총시간을 v5와 비교한 표. 최소 배율은 sparse 3만 건의 bs0 대비 1.27배입니다.">
 </picture>
 
 아래 표는 1천 건과 5천만 건에서의 배율을 비교합니다. 괄호는 회차별 로그 비율로 계산한 95% 신뢰구간입니다.
@@ -28,33 +32,37 @@ dense와 sparse에서 질의 1건부터 5천만 건까지 10가지 규모로 [�
 
 | 기준 구현 | dense 1천 건 | sparse 1천 건 | dense 5천만 건 | sparse 5천만 건 |
 |---|---:|---:|---:|---:|
+| [RadixSpline 재구현](results/v5/rs/summary.md) | 260.9 (192.8–353.2) | 109.0 (100.0–118.8) | 85.36 (74.65–97.60) | 18.18 (16.88–19.59) |
 | [R8](results/v5/r8/summary.md) | 605.7 (124.7–2,942) | 456.2 (348.3–597.5) | 55.59 (36.23–85.28) | 5.75 (5.14–6.44) |
 | [CRR](results/v5/crr/summary.md) | 191.8 (153.9–239.1) | 207.0 (132.4–323.5) | 4.58 (4.16–5.05) | 4.03 (3.81–4.25) |
-| [RadixSpline](results/v5/rs/summary.md) | 260.9 (192.8–353.2) | 109.0 (100.0–118.8) | 85.36 (74.65–97.60) | 18.18 (16.88–19.59) |
 | [BS](results/v5/bs/summary.md) | 262.3 (238.1–289.0) | 84.97 (48.15–149.9) | 237.0 (207.5–270.7) | 36.38 (33.66–39.33) |
 | [bs0](results/v5/bs0/summary.md) | 7.65 (6.31–9.27) | 4.90 (3.98–6.03) | 239.5 (190.7–300.8) | 35.20 (33.31–37.20) |
 
-### R8과 v5의 실제 총시간
+### RadixSpline 재구현과 v5의 총시간
 
-팀 최종 구현인 R8은 첫 질의를 받기 전에 파일 전체를 읽습니다. v5는 두 번의 읽기로 검색을 시작하므로
-질의가 적을수록 초기 빌드 비용의 차이가 크게 드러납니다. 5천만 건에서는 v5가 질의 도중에 만든 인덱스의 비용까지 포함해
-R8 대비 dense에서 **55.59배**, sparse에서 **5.75배** 빨랐습니다.
+`ChunkedRS`는 빌드할 때 전체 파일의 정렬 상태를 검사하고 체크섬을 계산합니다. 키를 65,536개씩 묶어 각 청크의 첫 키도 저장합니다.
+v5는 두 번의 읽기로 검색을 시작합니다. 질의가 적을 때는 이 초기 비용 차이가 총시간의 대부분을 차지합니다.
+두 구현 모두 질의 처리 중에 모델을 만드는 시간까지 포함했습니다.
+
+질의 5천만 건에서 v5는 RadixSpline 재구현보다 dense에서 **85.36배**, sparse에서 **18.18배** 빨랐습니다.
+두 구현의 격차가 가장 작았던 조건은 sparse 3만 건으로, 배율은 [5.40배(95% 신뢰구간 4.78–6.10)](results/v5/rs/summary.md#sparse-batch)였습니다.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/v5_total_time.dark.svg">
-  <img src="docs/figures/v5_total_time.light.svg" width="100%" alt="질의 1건부터 5천만 건까지 R8과 ZBI v5의 평균 총시간을 밀리초로 비교한 그래프. 두 데이터셋의 모든 측정 지점에서 v5의 총시간이 짧습니다.">
+  <img src="docs/figures/v5_total_time.light.svg" width="100%" alt="질의 1건부터 5천만 건까지 RadixSpline 재구현과 ZBI v5의 평균 총시간을 밀리초로 비교한 그래프. dense와 sparse의 모든 측정 지점에서 v5의 총시간이 짧습니다.">
 </picture>
 
-두 축은 로그 눈금입니다. 표와 그래프는 [R8과 v5를 함께 측정한 4회](results/v5/r8/samples.csv)의 산술평균이며 단위는 **밀리초(ms)**입니다.
+두 축은 로그 눈금입니다. 표와 그래프는 [RadixSpline 재구현과 v5를 함께 측정한 4회](results/v5/rs/samples.csv)의 산술평균이며 단위는 **밀리초(ms)**입니다.
 위 배율은 각 회차에서 먼저 비율을 구해 평균을 내므로 표의 평균 시간끼리 나눈 값과 다를 수 있습니다.
 
-| 질의 수 | dense R8 | dense v5 | sparse R8 | sparse v5 |
+| 질의 수 | dense RS | dense v5 | sparse RS | sparse v5 |
 |---:|---:|---:|---:|---:|
-| 1 | 525.6 | 0.01910 | 637.7 | 0.02632 |
-| 1,000 | 531.9 | 1.340 | 650.2 | 1.441 |
-| 10,000 | 520.1 | 3.836 | 648.9 | 9.906 |
-| 1,000,000 | 603.3 | 25.797 | 809.0 | 59.704 |
-| 50,000,000 | 4,395.7 | 82.020 | 5,197.0 | 903.116 |
+| 1 | 154.7 | 0.02287 | 159.1 | 0.02603 |
+| 1,000 | 155.8 | 0.607 | 152.4 | 1.400 |
+| 10,000 | 174.2 | 3.856 | 157.9 | 9.833 |
+| 30,000 | 165.3 | 10.479 | 167.4 | 31.050 |
+| 1,000,000 | 323.3 | 25.639 | 501.3 | 68.536 |
+| 50,000,000 | 5,707.0 | 66.955 | 15,851.4 | 871.405 |
 
 ### 측정 조건과 한계
 
@@ -63,7 +71,7 @@ Linux에서 AMD EPYC 9V74의 한 코어에 고정하고 매번 새 프로세스�
 파일 열기부터 검색 중 인덱스 생성까지 총시간에 포함하며, 질의 파일 읽기와 정답 대조는 제외합니다.
 Windows 노트북에서의 성능은 아직 측정하지 않았습니다.
 
-- **본 측정에서 격차가 가장 작았던 조건**은 sparse 3만 건입니다. [bs0와의 비교](results/v5/bs0/summary.md)에서 bs0는 38.84 ms, v5는 30.54 ms로 1.27배(1.16–1.40)였습니다.
+- **다섯 기준선 전체에서 격차가 가장 작았던 조건**은 sparse 3만 건입니다. [bs0와의 비교](results/v5/bs0/summary.md)에서 bs0는 38.84 ms, v5는 30.54 ms로 1.27배(1.16–1.40)였습니다.
   [추가 20회 측정](results/v5/small/summary.md)에서는 1.31배(1.25–1.37)였고, 같은 실험의 sparse 1건에서는 20회 중 한 번 bs0가 앞섰습니다.
 - **페이지 캐시 상태**에 따라 매핑 비용이 달라집니다. [큰 페이지로 캐시한 별도 실험](results/v5/coverage/summary.md)에서 sparse 3만 건의 bs0 대비 배율은 5.63배(5.46–5.80)였습니다.
 - **총 질의 수를 모르는 경우**에는 호출 방식도 중요합니다. [큰 페이지에서 키를 하나씩 전달한 실험](results/v5/recheck/summary.md)의 sparse 3천 건은 bs0 대비 1.09배(0.93–1.28)로 차이를 확인하지 못했습니다.
@@ -180,7 +188,7 @@ make verify-paths
 
 ```sh
 python3 compare/quick_compare.py data/uniform_sparse_20M_uint32 \
-  --methods r8 crr bs rs bs0 zbi --counts 1 1000 100000 --repeats 3
+  --methods rs r8 crr bs bs0 zbi --counts 1 1000 100000 --repeats 3
 ```
 
 이 명령은 구현별로 연속 실행하며 `work/compare/`에 결과를 저장합니다.
@@ -195,9 +203,9 @@ Matplotlib을 설치한 뒤 `python3 scripts/make_figures.py`를 실행하면 �
 | 구현 | 내용 | 출처 |
 |---|---|---|
 | [ZBI v5](include/zbi.hpp) | 보간으로 시작해 수요에 따라 탐색 범위를 좁히는 인덱스 | 현재 구현 |
-| [R8](compare/r8_team/r8_search.cpp) | 빌드할 때 파일 전체를 읽는 압축 인덱스 | 팀 원본 검색 코드를 [Linux 하니스](compare/r8_linux/r8_bench_linux.cpp)에서 실행 |
+| [RadixSpline](bench/baselines.hpp) | 청크별 스플라인 인덱스 | 팀 중간보고서를 바탕으로 재구현한 `ChunkedRS` |
+| [R8](compare/r8_team/r8_search.cpp) | 직접 주소 목차와 하위 바이트 배열로 구성한 압축 인덱스 | 팀 원본 검색 코드를 [Linux 하니스](compare/r8_linux/r8_bench_linux.cpp)에서 실행 |
 | [CRR](compare/crr.hpp) | Header·Rank·Low 분할과 등차 접두부 | 팀 개선 보고서에 따라 재구현 |
-| [RadixSpline](bench/baselines.hpp) | 청크별 스플라인 인덱스 | 팀 중간보고서에 따라 재구현 |
 | [BS](bench/baselines.hpp) | 전체 검사 후 이진 탐색 | 팀 중간보고서에 따라 재구현 |
 | [bs0](compare/zbi_r8bench.cpp) | 파일을 매핑하고 바로 이진 탐색 | 초기 빌드 비용의 영향을 확인하는 대조군 |
 

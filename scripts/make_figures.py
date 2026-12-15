@@ -4,7 +4,7 @@
   python3 scripts/make_figures.py          -> docs/figures/<name>.{light,dark}.svg
 
   v5_vs_team     paired total-time ratios for the five v5 baselines
-  v5_total_time  build + all queries for the R8 / v5 pairs only
+  v5_total_time  build + all queries for the reimplemented RadixSpline / v5 pairs
 
 Historical plots (pass --legacy):
   total_time   build + all queries vs Q under the R8 protocol, same session:
@@ -225,7 +225,7 @@ def fig_v3_vs_v2(theme):
     return fig
 
 
-BASELINES = {"r8": "R8", "crr": "CRR", "rs": "RadixSpline", "bs": "BS", "bs0": "bs0"}
+BASELINES = {"rs": "RadixSpline", "r8": "R8", "crr": "CRR", "bs": "BS", "bs0": "bs0"}
 QUERIES = {1: "1", 10: "10", 100: "100", 1000: "1K", 10000: "10K", 30000: "30K",
            100000: "100K", 1000000: "1M", 10000000: "10M", 50000000: "50M"}
 
@@ -280,7 +280,7 @@ def fig_v5_team(theme, pairs):
 
 
 def fig_v5_time(theme, pairs):
-    """Absolute times from one paired run, without pooling v5 across sessions."""
+    """Use only the v5 trials paired with the midterm RadixSpline reimplementation."""
     t = THEMES[theme]
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), facecolor=t["surface"], sharey=True)
     fig.subplots_adjust(left=.076, right=.974, top=.81, bottom=.16, wspace=.11)
@@ -289,13 +289,13 @@ def fig_v5_time(theme, pairs):
         qaxis(ax)
         ax.set_xticks(list(QUERIES), labels=list(QUERIES.values()), fontsize=8)
         ax.set_yscale("log")
-        ax.set_ylim(.01, 10000)
+        ax.set_ylim(.01, 30000)
         ax.yaxis.set_major_locator(FixedLocator([.01, .1, 1, 10, 100, 1000, 10000]))
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,g}"))
         ax.yaxis.set_minor_locator(NullLocator())
         ax.set_title(ds.upper(), pad=10, color=t["ink"])
-        for idx, name, marker in [(1, "ZBI v5", "o"), (0, "R8", "s")]:
-            values = [pairs[ds, "r8", q][idx] for q in QUERIES]
+        for idx, name, marker in [(1, "ZBI v5", "o"), (0, "RadixSpline (reimplemented)", "s")]:
+            values = [pairs[ds, "rs", q][idx] for q in QUERIES]
             ax.plot(list(QUERIES), values, color=t["series"][1-idx], label=name,
                     marker=marker, markersize=6, markeredgecolor=t["surface"], linewidth=2)
     axes[0].set_ylabel("Build + search (ms)")
