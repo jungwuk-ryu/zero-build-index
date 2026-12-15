@@ -3,6 +3,10 @@
 
   python3 scripts/make_figures.py          -> docs/figures/<name>.{light,dark}.svg
 
+  v5_vs_team     paired total-time ratios for the five v5 baselines
+  v5_total_time  build + all queries for the R8 / v5 pairs only
+
+Historical plots (pass --legacy):
   total_time   build + all queries vs Q under the R8 protocol, same session:
                R8, CRR, bs0, ZBI (v2) and the floor L of any structure
                (results/ceiling.md, REPORT 3.6, 5.3)
@@ -11,13 +15,18 @@
   v3_vs_v2     paired v2 / v3 time ratio per cell, 95% interval
                (results/r8proto/v3pair/summary.md, REPORT 7.8)
 
-Colors: the categorical slots of the dataviz reference palette (validated for
-color-vision deficiency in both modes); every line is also named at its end.
+The v5 panels use the archived batch measurements in results/v5/.
 """
-import pathlib, re
+import argparse
+import csv
+import pathlib
+import re
+import statistics
+from bisect import bisect_right
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
 from matplotlib.ticker import FixedLocator, NullLocator, FuncFormatter
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -216,14 +225,107 @@ def fig_v3_vs_v2(theme):
     return fig
 
 
+BASELINES = {"r8": "R8", "crr": "CRR", "rs": "RadixSpline", "bs": "BS", "bs0": "bs0"}
+QUERIES = {1: "1", 10: "10", 100: "100", 1000: "1K", 10000: "10K", 30000: "30K",
+           100000: "100K", 1000000: "1M", 10000000: "10M", 50000000: "50M"}
+
+
+def v5_pairs():
+    """Keep v5 times paired with their own reference and repetition."""
+    out = {}
+    for ref in BASELINES:
+        samples = {}
+        with (ROOT / "results" / "v5" / ref / "samples.csv").open(newline="") as f:
+            for r in csv.DictReader(f):
+                key = (r["dataset"], int(r["queries"]), int(r["repetition"]), r["program"])
+                if r["call"] != "batch" or key in samples:
+                    raise ValueError(f"Unexpected or duplicate sample in {ref}: {key}")
+                samples[key] = float(r["total_ms"])
+        if len(samples) != 2 * len(QUERIES) * 4 * 2:
+            raise ValueError(f"Expected four complete pairs per dataset and query count for {ref}")
+        for ds in ("dense", "sparse"):
+            for q in QUERIES:
+                a = [samples[ds, q, i, ref] for i in range(1, 5)]
+                b = [samples[ds, q, i, "v5"] for i in range(1, 5)]
+                ratio = statistics.geometric_mean(x / y for x, y in zip(a, b))
+                out[ds, ref, q] = (statistics.mean(a), statistics.mean(b), ratio)
+    return out
+
+
+def fig_v5_team(theme, pairs):
+    """A common stepped colour scale, with a numeric label in every cell."""
+    t = THEMES[theme]
+    colors = (["#edf5f6", "#d1ece9", "#9edcd4", "#58c2b6", "#137772", "#074d51"]
+              if theme == "light" else
+              ["#213238", "#24454b", "#25575a", "#236c6b", "#63c9b7", "#b2eee1"])
+    fig, axes = plt.subplots(2, 1, figsize=(11, 5.1), facecolor=t["surface"])
+    fig.subplots_adjust(left=.127, right=.991, top=.905, bottom=.02, hspace=.245)
+    for ax, ds in zip(axes, ("dense", "sparse")):
+        ax.set(xlim=(0, len(QUERIES)), ylim=(len(BASELINES), 0))
+        ax.axis("off")
+        ax.text(-.12, 1.11, ds.upper(), transform=ax.transAxes, color=t["ink"],
+                fontsize=12, fontweight="bold", va="center")
+        for x, label in enumerate(QUERIES.values()):
+            ax.text(x + .5, -.54, label, ha="center", va="center", color=t["ink2"], fontweight="bold")
+        for y, (ref, label) in enumerate(BASELINES.items()):
+            ax.text(-.14, y + .5, label, ha="right", va="center", color=t["ink"], fontsize=10)
+            for x, q in enumerate(QUERIES):
+                ratio = pairs[ds, ref, q][2]
+                level = bisect_right([2, 5, 10, 100, 1000], ratio)
+                ax.add_patch(Rectangle((x, y), 1, 1, facecolor=colors[level], edgecolor=t["surface"], lw=2))
+                digits = 2 if ratio < 100 else 1 if ratio < 1000 else 0
+                ink = "#10282d" if (level < 4) == (theme == "light") else "#ffffff"
+                ax.text(x + .5, y + .5, f"{ratio:,.{digits}f}×", color=ink, ha="center", va="center")
+    return fig
+
+
+def fig_v5_time(theme, pairs):
+    """Absolute times from one paired run, without pooling v5 across sessions."""
+    t = THEMES[theme]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), facecolor=t["surface"], sharey=True)
+    fig.subplots_adjust(left=.076, right=.974, top=.81, bottom=.16, wspace=.11)
+    for ax, ds in zip(axes, ("dense", "sparse")):
+        style(ax, t)
+        qaxis(ax)
+        ax.set_xticks(list(QUERIES), labels=list(QUERIES.values()), fontsize=8)
+        ax.set_yscale("log")
+        ax.set_ylim(.01, 10000)
+        ax.yaxis.set_major_locator(FixedLocator([.01, .1, 1, 10, 100, 1000, 10000]))
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,g}"))
+        ax.yaxis.set_minor_locator(NullLocator())
+        ax.set_title(ds.upper(), pad=10, color=t["ink"])
+        for idx, name, marker in [(1, "ZBI v5", "o"), (0, "R8", "s")]:
+            values = [pairs[ds, "r8", q][idx] for q in QUERIES]
+            ax.plot(list(QUERIES), values, color=t["series"][1-idx], label=name,
+                    marker=marker, markersize=6, markeredgecolor=t["surface"], linewidth=2)
+    axes[0].set_ylabel("Build + search (ms)")
+    handles, names = axes[0].get_legend_handles_labels()
+    fig.legend(handles, names, loc="upper center", ncol=2, frameon=False, labelcolor=t["ink"])
+    return fig
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--legacy", action="store_true", help="regenerate the historical v2 and v3 charts")
+    args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, make in [("total_time", fig_total_time), ("speedup", fig_speedup), ("v3_vs_v2", fig_v3_vs_v2)]:
+    if args.legacy:
+        plots = [("total_time", fig_total_time), ("speedup", fig_speedup), ("v3_vs_v2", fig_v3_vs_v2)]
+    else:
+        plt.rcParams["svg.hashsalt"] = "zbi-v5"
+        pairs = v5_pairs()
+        plots = [("v5_vs_team", lambda theme: fig_v5_team(theme, pairs)),
+                 ("v5_total_time", lambda theme: fig_v5_time(theme, pairs))]
+    for name, make in plots:
         for theme in THEMES:
             fig = make(theme)
             path = OUT / f"{name}.{theme}.svg"
             fig.savefig(path, facecolor=THEMES[theme]["surface"], metadata={"Date": None})
             plt.close(fig)
+            if not args.legacy:
+                # Matplotlib leaves spaces at the ends of SVG path lines.
+                svg = path.read_text(encoding="utf-8")
+                path.write_text(re.sub(r"[ \t]+$", "", svg, flags=re.M), encoding="utf-8")
             print("wrote", path.relative_to(ROOT))
 
 
