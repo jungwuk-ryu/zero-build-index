@@ -1,8 +1,11 @@
 """Compare the current index with a baseline using the v3 paired R8 protocol.
 
-Set ZBI_V3_BENCH to the path of a v3 binary to compare v3 with v4.
-Alternatively set ZBI_REFERENCE=r8, crr or bs0 to pair a reference
-with v4 batch. By default compare the bundled v2 with v4 in both modes.
+Set ZBI_V3_BENCH or ZBI_V4_BENCH to the corresponding earlier binary.
+Alternatively use ZBI_REFERENCE=r8, crr, bs0, bs or rs to pair a reference
+with v5 batch. By default compare the bundled v2 with v5 in both modes.
+ZBI_REFERENCE=probe uses the same binary with coverage and anchors off.
+Optional ZBI_COUNTS=1,1000,... overrides the list of total query counts.
+ZBI_BOTH_CALLS=1 adds individual calls for references other than R8.
 
 The runs are those of compare/run_experiment.py (the team protocol): a new
 process per run through the limited runner (512 MB), a sequential pre-read of
@@ -25,39 +28,42 @@ Writes OUT_DIR/samples.jsonl, samples.csv, meta.json and summary.md.
 Rebuild the summary with --summarize OUT_DIR from the metadata and
 either samples file. Use a scratch copy for archived results.
 """
-import csv, hashlib, json, math, os, pathlib, random, statistics, subprocess, sys, time
+import csv, json, math, os, pathlib, random, statistics, subprocess, sys, time
+
+if __package__:
+    from .pair_methods import meminfo, sha, warm, t975
+else:
+    from pair_methods import meminfo, sha, warm, t975
 
 Z = pathlib.Path(__file__).resolve().parents[1]                     # repository root
 DATA = pathlib.Path(os.environ.get('SOSD_DATA', Z/'data'))
 R8Q = pathlib.Path(os.environ.get('ZBI_R8Q', Z/'work'/'r8q'))
 RUNNER = Z/'build'/'job_runner_linux'
 LIMIT = 512000000
-PROGS = {'v2': Z/'build'/'v2'/'zbi_r8bench', 'v4': Z/'build'/'zbi_r8bench'}
+PROGS = {'v2': Z/'build'/'v2'/'zbi_r8bench', 'v5': Z/'build'/'zbi_r8bench'}
 REFERENCE = os.environ.get('ZBI_REFERENCE')
 if REFERENCE:
-    baseline = {'r8': Z/'build'/'r8_bench_linux', 'crr': PROGS['v4'], 'bs0': PROGS['v4']}[REFERENCE]
-    PROGS = {REFERENCE: baseline, 'v4': PROGS['v4']}
+    if REFERENCE not in ('r8', 'crr', 'bs0', 'bs', 'rs', 'probe'):
+        raise ValueError('unknown ZBI_REFERENCE')
+    baseline = Z/'build'/'r8_bench_linux' if REFERENCE == 'r8' else PROGS['v5']
+    PROGS = {REFERENCE: baseline, 'v5': PROGS['v5']}
+elif os.environ.get('ZBI_V4_BENCH'):
+    PROGS = {'v4': pathlib.Path(os.environ['ZBI_V4_BENCH']), 'v5': PROGS['v5']}
 elif os.environ.get('ZBI_V3_BENCH'):
-    PROGS = {'v3': pathlib.Path(os.environ['ZBI_V3_BENCH']), 'v4': PROGS['v4']}
+    PROGS = {'v3': pathlib.Path(os.environ['ZBI_V3_BENCH']), 'v5': PROGS['v5']}
 COUNTS = [1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 50000000]
 SEED = 20261105
-T975 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
-        11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131, 19: 2.093, 29: 2.045}
-
-def sha(path):
-    h = hashlib.sha256()
-    with open(path, 'rb') as f:
-        for block in iter(lambda: f.read(8 << 20), b''): h.update(block)
-    return h.hexdigest()
-
-def warm(path):
-    with open(path, 'rb') as f:
-        while f.read(8 << 20): pass
+if os.environ.get('ZBI_COUNTS'):
+    COUNTS = [int(q) for q in os.environ['ZBI_COUNTS'].split(',')]
+    if min(COUNTS) < 1 or len(set(COUNTS)) != len(COUNTS):
+        raise ValueError('counts must be positive and unique')
 
 def execute(args, call, program=None):
-    env = dict(os.environ, ZBI_CALL=call)
+    env = dict(os.environ, ZBI_CALL=call, ZBI_STATS='1')
+    if program == 'probe':
+        env.update(ZBI_NOANCHOR='1', ZBI_NOCOVERAGE='1')
     if program is not None:
-        env['ZBI_METHOD'] = program if program in ('crr', 'bs0') else 'zbi'
+        env['ZBI_METHOD'] = program if program in ('crr', 'bs0', 'bs', 'rs') else 'zbi'
     t = time.perf_counter()
     p = subprocess.run([str(x) for x in args], capture_output=True, text=True, env=env)
     wall = (time.perf_counter() - t) * 1000
@@ -66,17 +72,27 @@ def execute(args, call, program=None):
     job = None
     for line in p.stderr.splitlines():
         if line.startswith('{"limit_bytes"'): job = json.loads(line)
+        if line.startswith('{"queries"'):
+            stats = json.loads(line)
+            if stats.pop('queries') != int(args[-3]) + int(args[-2]):
+                raise RuntimeError('inconsistent query counts')
+            result.update(stats)
     if not job or job['child_exit_code'] or job['peak_job_commit_bytes'] > LIMIT: raise RuntimeError(f'runner check failed: {job}')
     return result, job, wall
 
 def main():
     out = pathlib.Path(sys.argv[1]).resolve(); reps = int(sys.argv[2]) if len(sys.argv) > 2 else 10
+    if reps < 2:
+        raise ValueError('a confidence interval needs at least two pairs')
+    if 'ZBI_DECLARE' in os.environ:
+        raise ValueError('paired runs must use the actual declaration or ZBI_NOHINT')
     out.mkdir(parents=True, exist_ok=False)
     old, new = PROGS
     cfgs = [(old, 'batch'), (new, 'batch')]
-    if not REFERENCE:
+    if not REFERENCE or (REFERENCE != 'r8' and os.environ.get('ZBI_BOTH_CALLS')):
         cfgs.extend([(new, 'single'), (old, 'single')])
     meta = {'programs': {k: {'path': os.path.relpath(v, Z), 'sha256': sha(v)} for k, v in PROGS.items()}, 'runner': os.path.relpath(RUNNER, Z),
+            'meminfo_before': meminfo(), 'cpu': int(os.environ.get('RUNNER_CPU', 1)),
             'limit': LIMIT, 'counts': COUNTS, 'repeats': reps, 'seed': SEED, 'nohint': 'ZBI_NOHINT' in os.environ,
             'schedule': 'per (rep, Q): ' + ' '.join(p + c[0] for p, c in cfgs) + ', reversed on even reps (numbered from 1)'}
     rows = []
@@ -85,7 +101,7 @@ def main():
         hit, miss = R8Q/ds/'queries.hit.bin', R8Q/ds/'queries.miss.bin'
         man = json.loads((Z/'results'/'r8proto'/'v3'/f'{ds}-zbi3'/'query_manifest.json').read_text())
         if sha(hit) != man['hit_sha256'] or sha(miss) != man['miss_sha256']: raise RuntimeError(f'{ds}: query files differ from the protocol')
-        meta[ds] = {'data_sha256': sha(data), 'hit_sha256': man['hit_sha256'], 'miss_sha256': man['miss_sha256']}
+        meta[ds] = {'meminfo_before': meminfo(), 'data_sha256': sha(data), 'hit_sha256': man['hit_sha256'], 'miss_sha256': man['miss_sha256']}
         nh, nm = max(COUNTS) // 2, max(COUNTS) - max(COUNTS) // 2
         for prog, call in cfgs:                          # every answer of the largest Q checked first
             warm(data)
@@ -107,9 +123,14 @@ def main():
                     with (out/'samples.jsonl').open('a') as f: f.write(json.dumps(row) + '\n')
                     rows.append(row)
             print(f'{ds} rep {rep + 1}/{reps} done', flush=True)
+        meta[ds]['meminfo_after'] = meminfo()
+    meta['meminfo_after'] = meminfo()
     (out/'meta.json').write_text(json.dumps(meta, indent=2))
     with (out/'samples.csv').open('w', newline='') as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+        fields = list(dict.fromkeys(k for row in rows for k in row))
+        w = csv.DictWriter(f, fieldnames=fields, lineterminator='\n')
+        w.writeheader()
+        w.writerows(rows)
     summarize(out, rows, reps)
 
 def summarize(out, rows, reps):
@@ -144,10 +165,13 @@ def summarize(out, rows, reps):
                     raise RuntimeError(f'incomplete pairs: {ds} {call} {q}')
                 lr = [math.log(a[k] / b[k]) for k in sorted(a)]
                 m = statistics.mean(lr); s = statistics.stdev(lr) if len(lr) > 1 else 0.0
-                h = T975.get(len(lr) - 1, 2.0) * s / math.sqrt(len(lr))
+                h = t975(len(lr) - 1) * s / math.sqrt(len(lr))
                 L.append(f'| {q:,} | {statistics.mean(a.values()):.4g} | {statistics.mean(b.values()):.4g} | {math.exp(m):.3f} | '
                          f'{math.exp(m - h):.3f}–{math.exp(m + h):.3f} | {sum(x > 0 for x in lr)}/{len(lr)} |')
             L.append('')
+    # Legacy archives ended in a blank line. Keep their checks reproducible.
+    if 'meminfo_before' in meta and L[-1] == '':
+        L.pop()
     (out/'summary.md').write_text('\n'.join(L) + '\n')
     print('\n'.join(L))
 

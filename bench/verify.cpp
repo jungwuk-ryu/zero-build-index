@@ -74,6 +74,7 @@ int main(int argc, char** argv) {
   if (getenv("ZBI_NOMAP")) idx.set_mapping(false);
   if (getenv("ZBI_NOTABLE")) idx.set_fine_table(false);    // ladder ablations
   if (getenv("ZBI_NOPACK")) idx.set_packed_table(false);
+  if (getenv("ZBI_NOANCHOR")) idx.set_anchors(false);
   if (getenv("ZBI_NOSAM")) idx.set_sampled_model(false);
   const bool exhaustive = !strcmp(argv[2], "exhaustive");
   const int buy_arg = exhaustive ? 3 : 5;
@@ -162,8 +163,17 @@ int main(int argc, char** argv) {
     fprintf(stderr, "incorrect query or hit counts\n");
     return 1;
   }
+  if (st.price_trials > 8 || st.fast_neighbors > st.price_trials ||
+      (st.group_purchases && (!st.group_after || st.fast_neighbors < 6)) ||
+      st.anchor_bisect > st.anchor_second || st.anchor_second > st.anchor) {
+    fprintf(stderr, "incorrect coverage or anchor counters\n");
+    return 1;
+  }
   if (const char* path = getenv("ZBI_REQUIRE")) {
-    const bool used = (!strcmp(path, "packed") && st.packed && !idx.sampled_model()) ||
+    const bool used = (!strcmp(path, "anchors") && st.anchor && st.anchor_samples && st.anchor_second) ||
+                      (!strcmp(path, "correction") && st.anchor_bisect) ||
+                      (!strcmp(path, "price") && st.price_trials) ||
+                      (!strcmp(path, "packed") && st.packed && !idx.sampled_model()) ||
                       (!strcmp(path, "overflow") && st.packed_fallbacks) ||
                       (!strcmp(path, "direct") && st.direct) ||
                       (!strcmp(path, "table") && st.frt && !idx.sampled_model()) ||

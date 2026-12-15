@@ -75,10 +75,18 @@ def main():
     ap.add_argument('--limit', type=int, default=512000000)
     ap.add_argument('--seed', type=int, default=20261105)
     a = ap.parse_args()
+    if a.repeats < 2:
+        ap.error('paired intervals need at least two repetitions')
+    if min(a.counts) < 1 or len(a.counts) != len(set(a.counts)):
+        ap.error('counts must be positive and unique')
     methods = [parse_method(m) for m in (a.method or ['zbi=', 'bs0=ZBI_METHOD=bs0'])]
     hit, miss = pathlib.Path(a.queries + '.hit.bin'), pathlib.Path(a.queries + '.miss.bin')
-    per = min(hit.stat().st_size, miss.stat().st_size) // 4
-    if max(a.counts) - max(a.counts) // 2 > per: ap.error(f'query files hold {per} keys per class')
+    # The R8 format has an 8-byte count and (uint32, int64) records.
+    for path, needed in ((hit, max(a.counts) // 2), (miss, (max(a.counts) + 1) // 2)):
+        with path.open('rb') as f:
+            per = int.from_bytes(f.read(8), 'little')
+        if path.stat().st_size != 8 + 12 * per or per < needed:
+            ap.error(f'invalid or insufficient query records in {path} (need {needed})')
     out = a.out.resolve(); out.mkdir(parents=True, exist_ok=False)
     base_env = {k: v for k, v in os.environ.items() if not k.startswith('ZBI_')}
     envs = {name: dict(base_env, **env) for name, env in methods}
@@ -89,6 +97,7 @@ def main():
            'schedule': 'per (rep, Q): methods in order, reversed on odd reps', 'meminfo_before': meminfo()}
     nh, nm = max(a.counts) // 2, max(a.counts) - max(a.counts) // 2
     for n in names:                                   # every answer of the largest Q checked first
+        warm(a.data)
         r, _ = execute([a.runner, a.limit, a.bench, 'verify', a.data, hit, miss, nh, nm, 'hit'], envs[n], a.limit)
         if r['mismatches'] != 0: raise RuntimeError(f'{n}: {r["mismatches"]} mismatches')
         cfg[f'verify_{n}'] = 0

@@ -41,7 +41,7 @@ endfunction()
 zbi_tool(zbi         src/zbi_main.cpp)          # interactive CLI: keys per command -> positions
 zbi_tool(bench       bench/bench.cpp)           # ZBI vs binary search vs RadixSpline (mid-term rules)
 zbi_tool(gen_queries bench/gen_queries.cpp)     # query files for bench
-zbi_tool(zbi_r8bench compare/zbi_r8bench.cpp)   # benchmark for the team's R8 harness (ZBI, CRR, bs0)
+zbi_tool(zbi_r8bench compare/zbi_r8bench.cpp)   # benchmark for the team R8 harness (ZBI, CRR, bs0, BS, RS)
 if(MINGW)
   target_link_options(zbi_r8bench PRIVATE -municode)   # wmain on Windows
 endif()
@@ -72,22 +72,32 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   endforeach()
 endif()
 
-# v2 (include/zbi_v2.hpp), the version measured in REPORT sections 0-6, for
-# paired comparisons (compare/run_r8pair_v3.py): build/v2/zbi_r8bench.
-# Only this tool still builds against v2; the others use newer statistics.
-option(ZBI_BUILD_V2 "Also build build/v2/zbi_r8bench from include/zbi_v2.hpp" ON)
-if(ZBI_BUILD_V2)
-  set(V2 ${CMAKE_BINARY_DIR}/v2tree)
-  configure_file(include/zbi_v2.hpp      ${V2}/include/zbi.hpp         COPYONLY)
-  configure_file(include/platform.hpp    ${V2}/include/platform.hpp    COPYONLY)
-  configure_file(compare/zbi_r8bench.cpp ${V2}/compare/zbi_r8bench.cpp COPYONLY)
-  configure_file(compare/crr.hpp         ${V2}/compare/crr.hpp         COPYONLY)
-  zbi_tool(zbi_r8bench_v2 ${V2}/compare/zbi_r8bench.cpp)
-  set_target_properties(zbi_r8bench_v2 PROPERTIES OUTPUT_NAME zbi_r8bench
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/v2
-    RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR}/v2
-    RUNTIME_OUTPUT_DIRECTORY_DEBUG ${CMAKE_BINARY_DIR}/v2)
+# Build the same harness in isolated trees so the archived headers stay
+# byte-identical and each one can still be included as "zbi.hpp".
+function(zbi_history version)
+  set(tree "${CMAKE_BINARY_DIR}/${version}tree")
+  set(out "${CMAKE_BINARY_DIR}/${version}")
+  set(target zbi_r8bench_${version})
+  configure_file(include/zbi_${version}.hpp "${tree}/include/zbi.hpp" COPYONLY)
+  configure_file(include/platform.hpp "${tree}/include/platform.hpp" COPYONLY)
+  configure_file(compare/zbi_r8bench.cpp "${tree}/compare/zbi_r8bench.cpp" COPYONLY)
+  configure_file(compare/crr.hpp "${tree}/compare/crr.hpp" COPYONLY)
+  zbi_tool(${target} "${tree}/compare/zbi_r8bench.cpp")
+  set_target_properties(${target} PROPERTIES OUTPUT_NAME zbi_r8bench
+    RUNTIME_OUTPUT_DIRECTORY "${out}"
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${out}"
+    RUNTIME_OUTPUT_DIRECTORY_DEBUG "${out}")
   if(MINGW)
-    target_link_options(zbi_r8bench_v2 PRIVATE -municode)
+    target_link_options(${target} PRIVATE -municode)
   endif()
+endfunction()
+
+option(ZBI_BUILD_V2 "Also build build/v2/zbi_r8bench from include/zbi_v2.hpp" ON)
+option(ZBI_BUILD_HISTORY "Also build the archived v3 and v4 R8 benchmarks" OFF)
+if(ZBI_BUILD_V2)
+  zbi_history(v2)
+endif()
+if(ZBI_BUILD_HISTORY)
+  zbi_history(v3)
+  zbi_history(v4)
 endif()

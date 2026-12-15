@@ -14,8 +14,11 @@ checked against an oracle under the limit, hit/miss order alternating.
                                                                r8_bench_linux (Linux harness port)
   crr     CRR, re-implemented from its report (compare/crr.hpp) zbi_r8bench, ZBI_METHOD=crr
   bs0     binary search on the mapped file, no build            zbi_r8bench, ZBI_METHOD=bs0
-  zbi     this index, v3 (include/zbi.hpp)                      zbi_r8bench
+  bs      full-pass binary search (midterm report)             zbi_r8bench, ZBI_METHOD=bs
+  rs      chunked RadixSpline (midterm report)                 zbi_r8bench, ZBI_METHOD=rs
+  zbi     this index, v5 (include/zbi.hpp)                      zbi_r8bench
   zbi_v2  the version measured in REPORT sections 0-6           v2/zbi_r8bench (optional)
+  zbi_v3, zbi_v4  earlier headers built with ZBI_BUILD_HISTORY  v3/ and v4/zbi_r8bench
 
 Prints mean build and total time (ms) per method and Q and the peak commit, and
 writes the same tables to OUT/summary.md.  Exits non-zero if any method fails
@@ -35,8 +38,10 @@ def executables(build):
         'r8': (build / ('r8_bench.exe' if WIN else 'r8_bench_linux'), None),
         'crr': (zr, 'crr'),
         'bs0': (zr, 'bs0'),
+        'bs': (zr, 'bs'),
+        'rs': (zr, 'rs'),
         'zbi': (zr, None),
-        'zbi_v2': (build / 'v2' / ('zbi_r8bench' + EXE), None),
+        **{f'zbi_{v}': (build / v / ('zbi_r8bench' + EXE), None) for v in ('v2', 'v3', 'v4')},
     }
 
 
@@ -46,7 +51,7 @@ def main():
     ap.add_argument('--counts', type=int, nargs='+', default=[1, 1000, 100000])
     ap.add_argument('--repeats', type=int, default=3)
     ap.add_argument('--methods', nargs='+', default=['r8', 'crr', 'bs0', 'zbi'],
-                    choices=['r8', 'crr', 'bs0', 'zbi', 'zbi_v2'])
+                    choices=list(executables(ROOT / "build")))
     ap.add_argument('--build', type=pathlib.Path, default=ROOT / 'build')
     ap.add_argument('--out', type=pathlib.Path, default=None, help='new folder (default work/compare/...)')
     args = ap.parse_args()

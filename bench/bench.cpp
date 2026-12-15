@@ -74,7 +74,10 @@ struct ZbiM {
     if (const char* b = getenv("ZBI_BUY")) idx.set_buy_reads(atoi(b));
     if (const char* b = getenv("ZBI_NOMAP")) idx.set_mapping(atoi(b) == 0);
     if (getenv("ZBI_NOTABLE")) idx.set_fine_table(false);   // ablation: no tier 4
-    if (getenv("ZBI_NOSAM")) idx.set_sampled_model(false);   // ablation: no tier 3b (the v2 ladder)
+    if (getenv("ZBI_NOSAM")) idx.set_sampled_model(false);   // ablation: no tier 3b
+    if (getenv("ZBI_NOPACK")) idx.set_packed_table(false);
+    if (getenv("ZBI_NOANCHOR")) idx.set_anchors(false);
+    if (getenv("ZBI_NOCOVERAGE")) idx.set_coverage_policy(false);
     if (ok && expect && !getenv("ZBI_NOHINT")) idx.expect_queries(expect);
     return ok;
   }

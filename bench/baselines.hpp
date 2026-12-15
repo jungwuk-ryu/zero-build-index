@@ -47,6 +47,7 @@ struct FullPass {
 
 class BinarySearch {
  public:
+  uint64_t rows() const { return d_.n; }
   bool build(const char* path, std::string* err) { return d_.open(path, err); }
   int64_t find(int64_t key) {
     if (key < 0 || key > 0xFFFFFFFFll) return -1;
@@ -64,6 +65,15 @@ class BinarySearch {
 
 class ChunkedRS {
  public:
+  uint64_t rows() const { return d_.n; }
+  uint64_t core_bytes() const {
+    uint64_t bytes = (first_.capacity() + counts_.capacity()) * sizeof(uint32_t) +
+                     models_.capacity() * sizeof(Model);
+    for (const auto& m : models_)
+      bytes += (m.table.capacity() + m.skey.capacity()) * sizeof(uint32_t) +
+               m.spos.capacity() * sizeof(uint64_t);
+    return bytes;
+  }
   static constexpr uint64_t kChunk = 65536, kSample = 8, kErr = 16, kWin = 24;
   static constexpr uint32_t kModelThreshold = 512;
   static constexpr int kRadixBits = 8, kLanes = 16;

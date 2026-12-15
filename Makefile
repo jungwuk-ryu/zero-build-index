@@ -6,12 +6,12 @@ export SOSD_DATA
 
 .PHONY: help build quick exhaustive full data data-sosd data-adv verify-paths verify-full clean
 help:
-	@echo "make build        CMake Release build into $(BUILD)/ (v4 tools, plus $(BUILD)/v2/zbi_r8bench)"
+	@echo "make build        CMake Release build into $(BUILD)/ (v5 tools, plus $(BUILD)/v2/zbi_r8bench)"
 	@echo "make quick        scripts/quickstart.sh: 20M-key data, random checks, demo, mini benchmark (~2 min)"
 	@echo "make exhaustive   the same plus every uint32 value per file and call mode (~5 min)"
 	@echo "make full         quickstart on the official 200M-key SOSD files (1.6 GB of disk)"
 	@echo "make data         official SOSD files + skewed/certificate test files into \$$SOSD_DATA (default data/)"
-	@echo "make verify-paths every answering path forced (model, packed, table, AVX2, SSE2), 2^32 each; VERIFY_FILE=... (default 20M sparse)"
+	@echo "make verify-paths every answering path forced (anchors, model, packed, table, AVX2, SSE2), 2^32 each; VERIFY_FILE=... (default 20M sparse)"
 	@echo "make verify-full  the full suite of REPORT 4 / 7.7 (2^32 x many files, ~20 min on 4 cores); logs in work/verify"
 	@echo "make clean        remove $(BUILD)/ and work/ (keeps data/)"
 

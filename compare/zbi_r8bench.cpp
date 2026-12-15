@@ -9,7 +9,9 @@
 //   zbi_r8bench probe  BYTES
 //
 // Environment (optional):
-//   ZBI_METHOD = zbi (default) | bs0 | crr
+//   ZBI_METHOD = zbi (default) | bs0 | bs | rs | crr
+//                bs, rs = full-pass BinarySearch and ChunkedRS from
+//                      bench/baselines.hpp. RS planning is timed too.
 //                bs0 = zero-build binary search: map the file and
 //                      std::lower_bound, no pass over the data at build.
 //                crr = the team's CRR, re-implemented from its report
@@ -35,6 +37,9 @@
 #include "../include/zbi.hpp"
 #include "../include/platform.hpp"
 #include "crr.hpp"
+#ifdef ZBI_COVERAGE_POLICY
+#  include "../bench/baselines.hpp"
+#endif
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -109,6 +114,11 @@ struct Searcher {
   std::uint64_t declared_q = 0;
   zbi::Index zbi;
   crr::Index crr;
+#ifdef ZBI_COVERAGE_POLICY
+  base::BinarySearch bs;
+  base::ChunkedRS rs;
+  bool use_bs = false, use_rs = false;
+#endif
   zbi::KeyFile kf;                       // bs0 only
   const std::uint32_t* A = nullptr; std::uint64_t n = 0;
   void build(const fs::path& data) {
@@ -126,6 +136,10 @@ struct Searcher {
 #endif
       return;
     }
+#ifdef ZBI_COVERAGE_POLICY
+    if (use_bs) { need(bs.build(utf8(data).c_str(), &err), "BS build failed"); return; }
+    if (use_rs) { need(rs.build(utf8(data).c_str(), &err), "RS build failed"); return; }
+#endif
     if (use_crr) { crr.build(utf8(data).c_str(), declared_q); return; }
     if (!bs0) {
       need(zbi.open(utf8(data).c_str(), &err), "Cannot open data file");
@@ -137,6 +151,15 @@ struct Searcher {
   }
   void run(const std::uint32_t* keys, std::int64_t* out, std::size_t m) {
     if (null_probe) { for (std::size_t i = 0; i < m; ++i) out[i] = (std::int64_t)keys[i]; return; }
+#ifdef ZBI_COVERAGE_POLICY
+    if (use_bs) { bs.find_batch(keys, out, m); return; }
+    if (use_rs) {
+      rs.plan(keys, m);
+      if (single) for (std::size_t i = 0; i < m; ++i) out[i] = rs.find(keys[i]);
+      else rs.find_batch(keys, out, m);
+      return;
+    }
+#endif
     if (use_crr) {
       if (single) for (std::size_t i = 0; i < m; ++i) out[i] = crr.find(keys[i]);
       else crr.find_batch(keys, out, m);
@@ -151,9 +174,27 @@ struct Searcher {
       zbi.find_batch(keys, out, m);
     }
   }
-  std::uint64_t core_bytes() const { return null_probe ? 0 : use_crr ? crr.core_bytes() : bs0 ? 0 : zbi.private_bytes(); }
-  std::uint64_t rows() const { return null_probe ? null_value : use_crr ? crr.rows() : bs0 ? n : zbi.size(); }
-  const char* name() const { return null_probe ? "null" : use_crr ? (single ? "crr-single" : "crr") : bs0 ? "bs0" : (single ? "zbi-single" : "zbi"); }
+  std::uint64_t core_bytes() const {
+#ifdef ZBI_COVERAGE_POLICY
+    if (use_rs) return rs.core_bytes();
+    if (use_bs) return 0;
+#endif
+    return null_probe ? 0 : use_crr ? crr.core_bytes() : bs0 ? 0 : zbi.private_bytes();
+  }
+  std::uint64_t rows() const {
+#ifdef ZBI_COVERAGE_POLICY
+    if (use_rs) return rs.rows();
+    if (use_bs) return bs.rows();
+#endif
+    return null_probe ? null_value : use_crr ? crr.rows() : bs0 ? n : zbi.size();
+  }
+  const char* name() const {
+#ifdef ZBI_COVERAGE_POLICY
+    if (use_rs) return single ? "rs-single" : "rs";
+    if (use_bs) return "bs";
+#endif
+    return null_probe ? "null" : use_crr ? (single ? "crr-single" : "crr") : bs0 ? "bs0" : (single ? "zbi-single" : "zbi");
+  }
 };
 
 struct Result { double ms = 0; std::uint64_t checksum = 0, mismatches = 0; };
@@ -194,6 +235,10 @@ static int real_main(const std::vector<fs::path>& argv) {
   need((mode == "bench" || mode == "verify") && argc == 8, "bench|verify DATA HIT MISS HIT_COUNT MISS_COUNT hit|miss");
   Searcher s;
   if (const char* e = std::getenv("ZBI_METHOD")) {
+#ifdef ZBI_COVERAGE_POLICY
+    s.use_bs = std::strcmp(e, "bs") == 0;
+    s.use_rs = std::strcmp(e, "rs") == 0;
+#endif
     s.bs0 = std::strcmp(e, "bs0") == 0; s.use_crr = std::strcmp(e, "crr") == 0; s.null_probe = std::strcmp(e, "null") == 0;
   }
   if (const char* e = std::getenv("ZBI_CALL")) s.single = std::strcmp(e, "single") == 0;
@@ -204,6 +249,10 @@ static int real_main(const std::vector<fs::path>& argv) {
 #ifdef ZBI_PACKED_TABLE
   if (std::getenv("ZBI_NOPACK")) s.zbi.set_packed_table(false);
 #endif
+#endif
+#ifdef ZBI_COVERAGE_POLICY
+  if (std::getenv("ZBI_NOANCHOR")) s.zbi.set_anchors(false);
+  if (std::getenv("ZBI_NOCOVERAGE")) s.zbi.set_coverage_policy(false);
 #endif
   auto nh = std::stoull(argv[5].string()), nm = std::stoull(argv[6].string());
   s.declared_q = nh + nm;
@@ -223,12 +272,18 @@ static int real_main(const std::vector<fs::path>& argv) {
   if (verify) std::cout << h.mismatches + m.mismatches; else std::cout << "null";
   std::cout << "}\n";
 #ifdef ZBI_SAMPLED_MODEL
-  if (std::getenv("ZBI_STATS") && !s.bs0 && !s.use_crr && !s.null_probe) {   // after the timers: which tiers answered
+  if (std::getenv("ZBI_STATS") && std::strncmp(s.name(), "zbi", 3) == 0) {   // after the timers: which tiers answered
     const zbi::Stats& st = s.zbi.stats();
     std::cerr << "{\"queries\":" << st.queries << ",\"out_of_range\":" << st.out_of_range << ",\"reads\":" << st.reads
               << ",\"probes\":" << st.probes << ",\"blocks_mapped\":" << st.blocks_mapped << ",\"certified\":" << st.certified
               << ",\"model\":" << st.sam << ",\"model_fallbacks\":" << st.sam_fallbacks << ",\"model_bisected\":" << st.sam_bisected << ",\"model_build_ms\":" << st.sam_build_ms
 #ifdef ZBI_PACKED_TABLE
+#ifdef ZBI_COVERAGE_POLICY
+              << ",\"anchors\":" << st.anchor << ",\"anchor_second\":" << st.anchor_second << ",\"anchor_bisect\":" << st.anchor_bisect
+              << ",\"anchor_samples\":" << st.anchor_samples
+              << ",\"trials\":" << st.price_trials << ",\"fast\":" << st.fast_neighbors
+              << ",\"group_after\":" << st.group_after << ",\"group_purchases\":" << st.group_purchases
+#endif
               << ",\"packed\":" << st.packed << ",\"packed_build_ms\":" << st.packed_build_ms
               << ",\"packed_fallbacks\":" << st.packed_fallbacks << ",\"direct\":" << st.direct
 #endif

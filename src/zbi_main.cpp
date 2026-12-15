@@ -94,6 +94,14 @@ struct Session {
                 (unsigned long long)index.directory().occupied_slots(), (unsigned long long)index.private_bytes(),
                 (unsigned long long)st.reads, (unsigned long long)st.probes, (unsigned long long)st.blocks_mapped,
                 (unsigned long long)st.blocks_certified, (unsigned long long)st.certified);
+    if (st.price_trials)
+      std::printf("# coverage: %llu of %llu neighbours, break-even %llu queries, purchases %llu\n",
+                  (unsigned long long)st.fast_neighbors, (unsigned long long)st.price_trials,
+                  (unsigned long long)st.group_after, (unsigned long long)st.group_purchases);
+    if (st.anchor_samples)
+      std::printf("# block anchors: %llu samples, %llu answers (%llu second windows, %llu bisected)\n",
+                  (unsigned long long)st.anchor_samples, (unsigned long long)st.anchor,
+                  (unsigned long long)st.anchor_second, (unsigned long long)st.anchor_bisect);
     if (st.sam_build_ms > 0)
       std::printf("# sampled model: built in %.1f ms, %llu answers (%llu in the neighbour line, %llu bisected)\n",
                   st.sam_build_ms, (unsigned long long)st.sam, (unsigned long long)(st.sam_fallbacks - st.sam_bisected),

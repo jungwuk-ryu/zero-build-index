@@ -1,6 +1,6 @@
 #!/bin/bash
 # Every uint32 value (2^32 queries) on ONE file with each answering path forced:
-# the sampled model, packed leaves and fine radix table (batch, single), plus the
+# block anchors, the sampled model, packed leaves and fine radix table (batch, single), plus the
 # table's single-query kernel forced down to AVX2 and to SSE2.  A small-file
 # stand-in for verify_model.sh / verify_table.sh / verify_simd.sh (used by CI).
 #   usage: bash bench/verify_paths.sh FILE        exit 0 iff every run has 0 mismatches
@@ -11,6 +11,8 @@ f=$1
 E=1000000000000                       # a large declared query count: models are bought at once
 cfgs=("model,batch|ZBI_NOTABLE=1 ZBI_EXPECT=$E"
       "model,single|ZBI_SINGLE=1 ZBI_NOTABLE=1 ZBI_EXPECT=$E"
+      "anchors,batch|ZBI_NOSAM=1 ZBI_NOTABLE=1 ZBI_EXPECT=$E"
+      "anchors,single|ZBI_SINGLE=1 ZBI_NOSAM=1 ZBI_NOTABLE=1 ZBI_EXPECT=$E"
       "packed,batch|ZBI_EXPECT=$E"
       "packed,single|ZBI_SINGLE=1 ZBI_EXPECT=$E"
       "table,batch|ZBI_EXPECT=$E"
@@ -50,8 +52,14 @@ PYDATA
 for mb in 1 5000; do
   ZBI_REQUIRE=direct ZBI_EXPECT=128 "$B/verify" "$tmp/almost" random 10000 42 8 "$mb" || fail=1
   ZBI_REQUIRE=cert ZBI_EXPECT=$E "$B/verify" "$tmp/run" random 10000 42 8 "$mb" || fail=1
+  ZBI_NOSAM=1 ZBI_NOTABLE=1 ZBI_REQUIRE=correction ZBI_EXPECT=$E "$B/verify" "$tmp/spill" random 100000 42 8 "$mb" || fail=1
   ZBI_REQUIRE=overflow ZBI_EXPECT=$E "$B/verify" "$tmp/spill" random 100000 42 8 "$mb" || fail=1
 done
+# On the standard fixture a probe and its 1 MiB neighbour both fit.
+# Do not require a particular fault price, which depends on the OS.
+if [ "$(wc -c < "$f")" -ge 80000008 ]; then
+  ZBI_REQUIRE=price "$B/verify" "$f" random 1000 42 8 1 || fail=1
+fi
 # On the 20M test file the second 5K batch pays the sampling cost.
 # Wait for the third batch to arrive before actually building it.
 if [ "$(wc -c < "$f")" -eq 80000008 ]; then
