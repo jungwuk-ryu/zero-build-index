@@ -1,0 +1,2 @@
+exhaustive /home/user/sosd_data/uniform_sparse_200M_uint32: checked=4294967310 present_values=195415773 mismatches=0 time=37.9s blocks_mapped=12208 blocks_certified=0 certified=0 table=4278190079 table_fallbacks=600 model=15728640 model_fallbacks=5327326 model_bisected=64547 simd=2
+exit=0

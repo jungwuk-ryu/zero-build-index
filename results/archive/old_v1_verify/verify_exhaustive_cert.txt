@@ -1,0 +1,22 @@
+exhaustive /home/user/zbi_adv_cert/cert_dup_boundary: checked=4294967310 present_values=2999939 mismatches=0 time=21.3s blocks_mapped=184 blocks_certified=123 certified=2000454
+exit=0
+exhaustive /home/user/zbi_adv_cert/cert_dupruns: checked=4294967310 present_values=3000000 mismatches=0 time=18.9s blocks_mapped=184 blocks_certified=146 certified=2391508
+exit=0
+exhaustive /home/user/zbi_adv_cert/cert_gaps: checked=4294967310 present_values=3000000 mismatches=0 time=18.5s blocks_mapped=184 blocks_certified=92 certified=1492382
+exit=0
+exhaustive /home/user/zbi_adv_cert/cert_small: checked=4294967310 present_values=10000 mismatches=0 time=20.2s blocks_mapped=1 blocks_certified=1 certified=10000
+exit=0
+exhaustive /home/user/zbi_adv_cert/cert_top: checked=4294967310 present_values=1000000 mismatches=0 time=21.8s blocks_mapped=62 blocks_certified=62 certified=1000000
+exit=0
+exhaustive /home/user/zbi_adv_cert/cert_dup_boundary: checked=4294967310 present_values=2999939 mismatches=0 time=20.5s blocks_mapped=184 blocks_certified=123 certified=2000456
+exit=0 (ZBI_EXPECT)
+exhaustive /home/user/zbi_adv_cert/cert_dupruns: checked=4294967310 present_values=3000000 mismatches=0 time=20.1s blocks_mapped=184 blocks_certified=146 certified=2391540
+exit=0 (ZBI_EXPECT)
+exhaustive /home/user/zbi_adv_cert/cert_gaps: checked=4294967310 present_values=3000000 mismatches=0 time=19.9s blocks_mapped=184 blocks_certified=92 certified=1492382
+exit=0 (ZBI_EXPECT)
+exhaustive /home/user/zbi_adv_cert/cert_small: checked=4294967310 present_values=10000 mismatches=0 time=18.0s blocks_mapped=1 blocks_certified=1 certified=10002
+exit=0 (ZBI_EXPECT)
+exhaustive /home/user/zbi_adv_cert/cert_top: checked=4294967310 present_values=1000000 mismatches=0 time=20.4s blocks_mapped=62 blocks_certified=62 certified=1000002
+exit=0 (ZBI_EXPECT)
+exhaustive /home/user/sosd_data/uniform_dense_200M_uint32: checked=4294967310 present_values=200000000 mismatches=0 time=20.2s blocks_mapped=12208 blocks_certified=12208 certified=200000000
+exit=0 (ZBI_EXPECT)

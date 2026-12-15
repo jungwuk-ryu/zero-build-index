@@ -1,0 +1,22 @@
+exhaustive /home/user/zbi_adv_cert/cert_dup_boundary: checked=4294967310 present_values=2999939 mismatches=0 time=13.5s blocks_mapped=184 blocks_certified=123 certified=2000454 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0
+exhaustive /home/user/zbi_adv_cert/cert_dupruns: checked=4294967310 present_values=3000000 mismatches=0 time=13.5s blocks_mapped=184 blocks_certified=146 certified=2391508 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0
+exhaustive /home/user/zbi_adv_cert/cert_gaps: checked=4294967310 present_values=3000000 mismatches=0 time=7.7s blocks_mapped=184 blocks_certified=31 certified=507902 table=949124 table_fallbacks=0 model=1048576 model_fallbacks=84580 model_bisected=18208 simd=2
+exit=0
+exhaustive /home/user/zbi_adv_cert/cert_small: checked=4294967310 present_values=10000 mismatches=0 time=6.4s blocks_mapped=1 blocks_certified=1 certified=10000 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0
+exhaustive /home/user/zbi_adv_cert/cert_top: checked=4294967310 present_values=1000000 mismatches=0 time=13.3s blocks_mapped=62 blocks_certified=62 certified=1000000 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0
+exhaustive /home/user/zbi_adv_cert/cert_dup_boundary: checked=4294967310 present_values=2999939 mismatches=0 time=12.5s blocks_mapped=184 blocks_certified=123 certified=2000457 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (ZBI_EXPECT)
+exhaustive /home/user/zbi_adv_cert/cert_dupruns: checked=4294967310 present_values=3000000 mismatches=0 time=14.5s blocks_mapped=184 blocks_certified=146 certified=2391541 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (ZBI_EXPECT)
+exhaustive /home/user/zbi_adv_cert/cert_gaps: checked=4294967310 present_values=3000000 mismatches=0 time=7.8s blocks_mapped=184 blocks_certified=92 certified=508195 table=1997700 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=2
+exit=0 (ZBI_EXPECT)
+exhaustive /home/user/zbi_adv_cert/cert_small: checked=4294967310 present_values=10000 mismatches=0 time=7.4s blocks_mapped=1 blocks_certified=1 certified=10003 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (ZBI_EXPECT)
+exhaustive /home/user/zbi_adv_cert/cert_top: checked=4294967310 present_values=1000000 mismatches=0 time=9.1s blocks_mapped=62 blocks_certified=62 certified=1000004 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (ZBI_EXPECT)
+exhaustive /home/user/sosd_data/uniform_dense_200M_uint32: checked=4294967310 present_values=200000000 mismatches=0 time=8.2s blocks_mapped=12208 blocks_certified=12208 certified=200000003 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (ZBI_EXPECT)

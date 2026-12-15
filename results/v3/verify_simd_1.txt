@@ -1,0 +1,6 @@
+exhaustive (single) /home/user/sosd_data/uniform_sparse_200M_uint32: checked=4294967310 present_values=195415773 mismatches=0 time=38.6s blocks_mapped=12208 blocks_certified=0 certified=0 table=4294915505 table_fallbacks=62514815 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (single, ZBI_EXPECT, ZBI_SIMD=0, uniform_sparse_200M_uint32)
+exhaustive (single) /home/user/zbi_adv/clusters_10M: checked=4294967310 present_values=994380 mismatches=0 time=20.1s blocks_mapped=611 blocks_certified=0 certified=0 table=2154479488 table_fallbacks=5465527 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (single, ZBI_EXPECT, ZBI_SIMD=0, clusters_10M)
+exhaustive (single) /home/user/zbi_adv/alldup_1M: checked=4294967310 present_values=1 mismatches=0 time=10.4s blocks_mapped=0 blocks_certified=0 certified=0 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (single, ZBI_EXPECT, ZBI_SIMD=0, alldup_1M)

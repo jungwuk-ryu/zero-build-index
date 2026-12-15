@@ -1,0 +1,8 @@
+exhaustive /home/user/zbi_adv/staircase_10M: checked=4294967310 present_values=10000 mismatches=0 time=7.6s blocks_mapped=611 blocks_certified=0 certified=0 table=0 table_fallbacks=0 model=39907329 model_fallbacks=37490944 model_bisected=32814080 simd=0
+exit=0 (batch, model forced, staircase_10M)
+exhaustive (single) /home/user/zbi_adv/staircase_10M: checked=4294967310 present_values=10000 mismatches=0 time=10.2s blocks_mapped=611 blocks_certified=0 certified=0 table=0 table_fallbacks=0 model=40954823 model_fallbacks=38474951 model_bisected=33675207 simd=0
+exit=0 (single, model forced, staircase_10M)
+exhaustive /home/user/zbi_adv_cert/cert_dupruns: checked=4294967310 present_values=3000000 mismatches=0 time=11.4s blocks_mapped=184 blocks_certified=146 certified=2391541 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (batch, model forced, cert_dupruns)
+exhaustive (single) /home/user/zbi_adv_cert/cert_dupruns: checked=4294967310 present_values=3000000 mismatches=0 time=10.7s blocks_mapped=184 blocks_certified=146 certified=2391541 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (single, model forced, cert_dupruns)

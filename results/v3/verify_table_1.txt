@@ -1,0 +1,12 @@
+exhaustive /home/user/zbi_adv/exponential_10M: checked=4294967310 present_values=4581384 mismatches=0 time=29.9s blocks_mapped=611 blocks_certified=0 certified=0 table=4293918719 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=2
+exit=0 (batch, ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv/exponential_10M: checked=4294967310 present_values=4581384 mismatches=0 time=25.6s blocks_mapped=611 blocks_certified=0 certified=0 table=4294963139 table_fallbacks=1220574 model=0 model_fallbacks=0 model_bisected=0 simd=2
+exit=0 (single, ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv/exponential_10M: checked=4294967310 present_values=4581384 mismatches=0 time=25.7s blocks_mapped=611 blocks_certified=0 certified=0 table=4294599747 table_fallbacks=861108 model=362688 model_fallbacks=57866 model_bisected=5663 simd=2
+exit=0 (single, online)
+exhaustive /home/user/zbi_adv/dense_small_1000: checked=4294967310 present_values=1000 mismatches=0 time=7.4s blocks_mapped=1 blocks_certified=1 certified=1003 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (batch, ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv/dense_small_1000: checked=4294967310 present_values=1000 mismatches=0 time=11.0s blocks_mapped=1 blocks_certified=1 certified=1003 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (single, ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv/dense_small_1000: checked=4294967310 present_values=1000 mismatches=0 time=12.3s blocks_mapped=1 blocks_certified=1 certified=742 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (single, online)

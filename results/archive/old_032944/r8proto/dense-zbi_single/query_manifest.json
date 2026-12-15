@@ -1,0 +1,6 @@
+{
+  "hit_sha256": "ae565c0e97b6b827500e3b6523d704d8c5a0116abef642bebbfebe7990a71fa1",
+  "miss_sha256": "09d875e36eb1d0d58709d1ade704530fc08bee5428afbb2e117dc8c618ab5d8c",
+  "per_class": 25000000,
+  "seed": 20261105
+}

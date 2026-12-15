@@ -1,0 +1,33 @@
+{
+ "t_open_us": 3.313,
+ "c_pread_us": 0.205,
+ "c_fault_us": 0.659,
+ "c_mlp_ns": 12.22,
+ "t_scan_ms": 83.16,
+ "file_bytes": 800000008,
+ "t_open_us_median": 3.934,
+ "c_pread_fresh_us_median": 1.0655000000000001,
+ "c_dep_load_ns": 50.8,
+ "tier_map_cert_dense_ms_median": 102.39,
+ "tier_map_sparse_ms_median": 140.33,
+ "tier_table_build_sparse_ms_median": 125.8,
+ "by_file": {
+  "c_pread_us": {
+   "hw_constants.txt": 0.399,
+   "hw_constants_pre.txt": 0.205
+  },
+  "c_mlp_ns": {
+   "hw_constants.txt": 18.32,
+   "hw_constants_pre.txt": 12.22
+  },
+  "c_dep_load_ns": {
+   "hw_constants.txt": 119.6,
+   "hw_constants_pre.txt": 50.8
+  },
+  "stream_read_ms": {
+   "hw_constants.txt": 162.0,
+   "hw_constants_pre.txt": 136.1
+  }
+ },
+ "source": "bench/hw_constants.sh, CPU 1, page cache hot, 2026-12-15 04:14; floor constants are the cheapest value over all repetitions in hw_constants.txt, hw_constants_pre.txt (t_open: new processes, open + fstat)"
+}

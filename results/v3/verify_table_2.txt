@@ -1,0 +1,18 @@
+exhaustive /home/user/zbi_adv/lognormal_10M: checked=4294967310 present_values=1336974 mismatches=0 time=30.7s blocks_mapped=611 blocks_certified=0 certified=0 table=4293918720 table_fallbacks=618879 model=0 model_fallbacks=0 model_bisected=0 simd=2
+exit=0 (batch, ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv/lognormal_10M: checked=4294967310 present_values=1336974 mismatches=0 time=27.8s blocks_mapped=611 blocks_certified=0 certified=0 table=4294963143 table_fallbacks=4674537 model=0 model_fallbacks=0 model_bisected=0 simd=2
+exit=0 (single, ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv/lognormal_10M: checked=4294967310 present_values=1336974 mismatches=0 time=27.8s blocks_mapped=611 blocks_certified=0 certified=0 table=4294928647 table_fallbacks=4640043 model=33792 model_fallbacks=31836 model_bisected=24310 simd=2
+exit=0 (single, online)
+exhaustive /home/user/zbi_adv/pair_2: checked=4294967310 present_values=2 mismatches=0 time=42.6s blocks_mapped=1 blocks_certified=0 certified=0 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (batch, ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv/pair_2: checked=4294967310 present_values=2 mismatches=0 time=52.6s blocks_mapped=0 blocks_certified=0 certified=0 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (single, ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv/pair_2: checked=4294967310 present_values=2 mismatches=0 time=56.0s blocks_mapped=0 blocks_certified=0 certified=0 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (single, online)
+exhaustive /home/user/zbi_adv/single_1: checked=4294967310 present_values=1 mismatches=0 time=10.2s blocks_mapped=0 blocks_certified=0 certified=0 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (batch, ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv/single_1: checked=4294967310 present_values=1 mismatches=0 time=9.3s blocks_mapped=0 blocks_certified=0 certified=0 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (single, ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv/single_1: checked=4294967310 present_values=1 mismatches=0 time=9.3s blocks_mapped=0 blocks_certified=0 certified=0 table=0 table_fallbacks=0 model=0 model_fallbacks=0 model_bisected=0 simd=0
+exit=0 (single, online)

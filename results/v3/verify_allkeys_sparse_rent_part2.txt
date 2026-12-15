@@ -1,0 +1,2 @@
+part 1/2 allkeys /home/user/sosd_data/uniform_sparse_200M_uint32 neighbours=1: checked=300000000 mismatches=0 time=243.7s reads=301226832 probes=0 blocks_mapped=0 dir_slots=11824
+exit=0

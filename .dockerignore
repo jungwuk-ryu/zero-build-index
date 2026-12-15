@@ -1,0 +1,6 @@
+.git
+build
+data
+work
+results
+**/__pycache__

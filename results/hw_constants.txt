@@ -1,0 +1,129 @@
+== io_probe rep 1
+open+fstat+3 preads (build-equivalent): 9.90 us  n=200000000 a0=18 an=4294967294
+pread     4 B random: 0.961 us/op
+pread    64 B random: 0.535 us/op
+pread   512 B random: 0.612 us/op
+pread  2048 B random: 0.860 us/op
+pread  4096 B random: 1.044 us/op
+pread  8192 B random: 1.366 us/op
+mmap first-touch random (default): 1.545 us/op
+mmap re-touch same pages: 0.016 us/op
+mmap() syscall alone: 10.15 us
+mmap first-touch random (MADV_RANDOM): 1.338 us/op
+mmap re-touch same pages: 0.014 us/op
+mmap() syscall alone: 9.21 us
+full scan via 4MB pread + sum: 189.5 ms
+full scan via mmap touch + sum: 188.1 ms
+mmap MAP_POPULATE whole file: 10.8 ms
+sink 859043842740549388
+== io_probe rep 2
+open+fstat+3 preads (build-equivalent): 9.49 us  n=200000000 a0=18 an=4294967294
+pread     4 B random: 0.827 us/op
+pread    64 B random: 0.399 us/op
+pread   512 B random: 0.599 us/op
+pread  2048 B random: 0.909 us/op
+pread  4096 B random: 1.019 us/op
+pread  8192 B random: 1.416 us/op
+mmap first-touch random (default): 1.507 us/op
+mmap re-touch same pages: 0.015 us/op
+mmap() syscall alone: 10.65 us
+mmap first-touch random (MADV_RANDOM): 1.291 us/op
+mmap re-touch same pages: 0.013 us/op
+mmap() syscall alone: 9.27 us
+full scan via 4MB pread + sum: 188.2 ms
+full scan via mmap touch + sum: 188.6 ms
+mmap MAP_POPULATE whole file: 10.3 ms
+sink 859043842740549388
+== io_probe rep 3
+open+fstat+3 preads (build-equivalent): 7.73 us  n=200000000 a0=18 an=4294967294
+pread     4 B random: 0.875 us/op
+pread    64 B random: 0.473 us/op
+pread   512 B random: 0.614 us/op
+pread  2048 B random: 0.864 us/op
+pread  4096 B random: 1.063 us/op
+pread  8192 B random: 1.353 us/op
+mmap first-touch random (default): 1.457 us/op
+mmap re-touch same pages: 0.013 us/op
+mmap() syscall alone: 49.49 us
+mmap first-touch random (MADV_RANDOM): 1.335 us/op
+mmap re-touch same pages: 0.012 us/op
+mmap() syscall alone: 8.53 us
+full scan via 4MB pread + sum: 189.5 ms
+full scan via mmap touch + sum: 186.8 ms
+mmap MAP_POPULATE whole file: 10.4 ms
+sink 859043842740549388
+== mem_floor rep 1
+prefault (touch every page): 12.2 ms
+stream read 800MB: 162.0 ms = 4.94 GB/s
+random loads, prefetch distance  0: 18.50 ns/load
+random loads, prefetch distance  8: 18.77 ns/load
+random loads, prefetch distance 16: 18.55 ns/load
+random loads, prefetch distance 32: 18.35 ns/load
+random loads, prefetch distance 64: 18.33 ns/load
+dependent random loads (latency): 122.1 ns/load
+537282228357613402
+== mem_floor rep 2
+prefault (touch every page): 12.3 ms
+stream read 800MB: 167.6 ms = 4.77 GB/s
+random loads, prefetch distance  0: 18.55 ns/load
+random loads, prefetch distance  8: 18.81 ns/load
+random loads, prefetch distance 16: 18.62 ns/load
+random loads, prefetch distance 32: 18.32 ns/load
+random loads, prefetch distance 64: 18.66 ns/load
+dependent random loads (latency): 119.6 ns/load
+537282228357613402
+open_fstat_us 5.609 size 800000008
+open_fstat_us 3.676 size 800000008
+open_fstat_us 3.424 size 800000008
+open_fstat_us 4.136 size 800000008
+open_fstat_us 3.388 size 800000008
+open_fstat_us 3.313 size 800000008
+open_fstat_us 4.360 size 800000008
+open_fstat_us 3.972 size 800000008
+open_fstat_us 3.738 size 800000008
+open_fstat_us 3.866 size 800000008
+open_fstat_us 4.588 size 800000008
+open_fstat_us 3.543 size 800000008
+open_fstat_us 3.994 size 800000008
+open_fstat_us 4.243 size 800000008
+open_fstat_us 3.988 size 800000008
+open_fstat_us 3.454 size 800000008
+open_fstat_us 4.116 size 800000008
+open_fstat_us 3.757 size 800000008
+open_fstat_us 3.518 size 800000008
+open_fstat_us 4.286 size 800000008
+open_fstat_us 3.934 size 800000008
+scan_mode 0 total_ms 84.35 map_ms 0.00 pre_ms 0.00 loop_ms 84.35 sink 532322009846779224
+scan_mode 0 total_ms 84.35 map_ms 0.00 pre_ms 0.00 loop_ms 84.35 sink 532322009846779224
+scan_mode 0 total_ms 83.91 map_ms 0.00 pre_ms 0.00 loop_ms 83.91 sink 532322009846779224
+scan_mode 1 total_ms 84.22 map_ms 0.01 pre_ms 0.00 loop_ms 84.21 sink 532322009846779224
+scan_mode 1 total_ms 85.21 map_ms 0.00 pre_ms 0.00 loop_ms 85.20 sink 532322009846779224
+scan_mode 1 total_ms 85.22 map_ms 0.00 pre_ms 0.00 loop_ms 85.21 sink 532322009846779224
+scan_mode 2 total_ms 87.58 map_ms 10.96 pre_ms 0.00 loop_ms 76.62 sink 532322009846779224
+scan_mode 2 total_ms 87.00 map_ms 10.44 pre_ms 0.00 loop_ms 76.56 sink 532322009846779224
+scan_mode 2 total_ms 88.05 map_ms 9.91 pre_ms 0.00 loop_ms 78.15 sink 532322009846779224
+scan_mode 3 total_ms 84.94 map_ms 0.00 pre_ms 8.11 loop_ms 76.83 sink 532322009848076479
+scan_mode 3 total_ms 83.16 map_ms 0.00 pre_ms 8.05 loop_ms 75.11 sink 532322009848076479
+scan_mode 3 total_ms 90.37 map_ms 0.01 pre_ms 8.89 loop_ms 81.47 sink 532322009848076479
+fresh_pread64 n 1000 avg_us 1.066 first_us 4.084 sink 127761
+fresh_pread64 n 1000 avg_us 1.100 first_us 4.080 sink 129747
+fresh_pread64 n 1000 avg_us 1.259 first_us 3.709 sink 129747
+fresh_pread64 n 1000 avg_us 1.065 first_us 4.224 sink 127613
+fresh_pread64 n 1000 avg_us 0.977 first_us 3.560 sink 127613
+fresh_pread64 n 1000 avg_us 1.183 first_us 3.422 sink 129896
+fresh_pread64 n 1000 avg_us 0.947 first_us 3.720 sink 129896
+fresh_pread64 n 1000 avg_us 0.974 first_us 3.934 sink 128019
+fresh_pread64 n 1000 avg_us 1.010 first_us 3.741 sink 128019
+fresh_pread64 n 1000 avg_us 1.154 first_us 4.229 sink 127673
+== tier_price uniform_dense_200M_uint32 rep 1
+open 0.030 ms | one key per block (12208 blocks): 102.39 ms, mapped 12208, certified 12208 | 8192 random keys: 0.01 ms, table 0 (build 0.0 ms) | private 0.1 MB
+== tier_price uniform_dense_200M_uint32 rep 2
+open 0.013 ms | one key per block (12208 blocks): 102.87 ms, mapped 12208, certified 12208 | 8192 random keys: 0.02 ms, table 0 (build 0.0 ms) | private 0.1 MB
+== tier_price uniform_dense_200M_uint32 rep 3
+open 0.011 ms | one key per block (12208 blocks): 101.58 ms, mapped 12208, certified 12208 | 8192 random keys: 0.02 ms, table 0 (build 0.0 ms) | private 0.1 MB
+== tier_price uniform_sparse_200M_uint32 rep 1
+open 0.012 ms | one key per block (12208 blocks): 140.33 ms, mapped 12208, certified 0 | 8192 random keys: 0.49 ms, table 1 (build 125.8 ms) | private 17.9 MB
+== tier_price uniform_sparse_200M_uint32 rep 2
+open 0.015 ms | one key per block (12208 blocks): 139.81 ms, mapped 12208, certified 0 | 8192 random keys: 0.46 ms, table 1 (build 125.1 ms) | private 17.9 MB
+== tier_price uniform_sparse_200M_uint32 rep 3
+open 0.013 ms | one key per block (12208 blocks): 147.00 ms, mapped 12208, certified 0 | 8192 random keys: 0.43 ms, table 1 (build 130.7 ms) | private 17.9 MB

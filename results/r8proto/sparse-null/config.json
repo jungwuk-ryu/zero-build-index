@@ -1,0 +1,13 @@
+{
+  "bench": "/home/user/zbi/build/zbi_r8bench_null",
+  "bench_sha256": "ccccf4e0479748285a211fc0024df942eb097727144b35245e31308e092e67e4",
+  "runner_sha256": "ee9178c410446f886f0d631c7f0657f1c6f2755591a9dc508dd7ed0057575e24",
+  "data_sha256_note": "same data file as the protocol runs",
+  "query_files_match_protocol": true,
+  "seed": 20261105,
+  "repeats": 10,
+  "limit": 512000000,
+  "env": {
+    "ZBI_METHOD": "null"
+  }
+}

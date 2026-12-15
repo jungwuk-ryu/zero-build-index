@@ -1,0 +1,252 @@
+dense  r0 zbi batch  Q=     100 total=     0.333 ms  errors=0
+dense  r0 zbi-map batch  Q=     100 total=     0.248 ms  errors=0
+dense  r0 zbi-rent batch  Q=     100 total=     0.071 ms  errors=0
+dense  r0 zbi-nohint batch  Q=     100 total=     0.068 ms  errors=0
+dense  r1 zbi batch  Q=     100 total=     0.066 ms  errors=0
+dense  r1 zbi-map batch  Q=     100 total=     0.228 ms  errors=0
+dense  r1 zbi-rent batch  Q=     100 total=     0.060 ms  errors=0
+dense  r1 zbi-nohint batch  Q=     100 total=     0.063 ms  errors=0
+dense  r2 zbi batch  Q=     100 total=     0.066 ms  errors=0
+dense  r2 zbi-map batch  Q=     100 total=     0.229 ms  errors=0
+dense  r2 zbi-rent batch  Q=     100 total=     0.061 ms  errors=0
+dense  r2 zbi-nohint batch  Q=     100 total=     0.062 ms  errors=0
+dense  r3 zbi batch  Q=     100 total=     0.057 ms  errors=0
+dense  r3 zbi-map batch  Q=     100 total=     0.226 ms  errors=0
+dense  r3 zbi-rent batch  Q=     100 total=     0.063 ms  errors=0
+dense  r3 zbi-nohint batch  Q=     100 total=     0.062 ms  errors=0
+dense  r4 zbi batch  Q=     100 total=     0.061 ms  errors=0
+dense  r4 zbi-map batch  Q=     100 total=     0.269 ms  errors=0
+dense  r4 zbi-rent batch  Q=     100 total=     0.070 ms  errors=0
+dense  r4 zbi-nohint batch  Q=     100 total=     0.063 ms  errors=0
+dense  r0 zbi batch  Q=    1000 total=     2.303 ms  errors=0
+dense  r0 zbi-map batch  Q=    1000 total=     1.415 ms  errors=0
+dense  r0 zbi-rent batch  Q=    1000 total=     0.346 ms  errors=0
+dense  r0 zbi-nohint batch  Q=    1000 total=     0.411 ms  errors=0
+dense  r1 zbi batch  Q=    1000 total=     0.349 ms  errors=0
+dense  r1 zbi-map batch  Q=    1000 total=     1.751 ms  errors=0
+dense  r1 zbi-rent batch  Q=    1000 total=     0.377 ms  errors=0
+dense  r1 zbi-nohint batch  Q=    1000 total=     0.361 ms  errors=0
+dense  r2 zbi batch  Q=    1000 total=     0.308 ms  errors=0
+dense  r2 zbi-map batch  Q=    1000 total=     1.692 ms  errors=0
+dense  r2 zbi-rent batch  Q=    1000 total=     0.375 ms  errors=0
+dense  r2 zbi-nohint batch  Q=    1000 total=     0.337 ms  errors=0
+dense  r3 zbi batch  Q=    1000 total=     0.318 ms  errors=0
+dense  r3 zbi-map batch  Q=    1000 total=     1.478 ms  errors=0
+dense  r3 zbi-rent batch  Q=    1000 total=     0.299 ms  errors=0
+dense  r3 zbi-nohint batch  Q=    1000 total=     0.358 ms  errors=0
+dense  r4 zbi batch  Q=    1000 total=     0.389 ms  errors=0
+dense  r4 zbi-map batch  Q=    1000 total=     1.600 ms  errors=0
+dense  r4 zbi-rent batch  Q=    1000 total=     0.348 ms  errors=0
+dense  r4 zbi-nohint batch  Q=    1000 total=     0.356 ms  errors=0
+dense  r0 zbi batch  Q=   10000 total=     7.389 ms  errors=0
+dense  r0 zbi-map batch  Q=   10000 total=     8.912 ms  errors=0
+dense  r0 zbi-rent batch  Q=   10000 total=     2.854 ms  errors=0
+dense  r0 zbi-nohint batch  Q=   10000 total=     2.822 ms  errors=0
+dense  r1 zbi batch  Q=   10000 total=     2.645 ms  errors=0
+dense  r1 zbi-map batch  Q=   10000 total=     9.216 ms  errors=0
+dense  r1 zbi-rent batch  Q=   10000 total=     2.921 ms  errors=0
+dense  r1 zbi-nohint batch  Q=   10000 total=     2.779 ms  errors=0
+dense  r2 zbi batch  Q=   10000 total=     3.287 ms  errors=0
+dense  r2 zbi-map batch  Q=   10000 total=    10.987 ms  errors=0
+dense  r2 zbi-rent batch  Q=   10000 total=     2.720 ms  errors=0
+dense  r2 zbi-nohint batch  Q=   10000 total=     2.603 ms  errors=0
+dense  r3 zbi batch  Q=   10000 total=     4.845 ms  errors=0
+dense  r3 zbi-map batch  Q=   10000 total=    10.727 ms  errors=0
+dense  r3 zbi-rent batch  Q=   10000 total=     3.962 ms  errors=0
+dense  r3 zbi-nohint batch  Q=   10000 total=     2.864 ms  errors=0
+dense  r4 zbi batch  Q=   10000 total=     2.849 ms  errors=0
+dense  r4 zbi-map batch  Q=   10000 total=    11.442 ms  errors=0
+dense  r4 zbi-rent batch  Q=   10000 total=     3.433 ms  errors=0
+dense  r4 zbi-nohint batch  Q=   10000 total=     3.147 ms  errors=0
+dense  r0 zbi batch  Q=  100000 total=    52.382 ms  errors=0
+dense  r0 zbi-map batch  Q=  100000 total=    32.108 ms  errors=0
+dense  r0 zbi-rent batch  Q=  100000 total=    38.977 ms  errors=0
+dense  r0 zbi-nohint batch  Q=  100000 total=    31.663 ms  errors=0
+dense  r1 zbi batch  Q=  100000 total=    27.236 ms  errors=0
+dense  r1 zbi-map batch  Q=  100000 total=    36.632 ms  errors=0
+dense  r1 zbi-rent batch  Q=  100000 total=    40.333 ms  errors=0
+dense  r1 zbi-nohint batch  Q=  100000 total=    36.467 ms  errors=0
+dense  r2 zbi batch  Q=  100000 total=    34.982 ms  errors=0
+dense  r2 zbi-map batch  Q=  100000 total=    35.454 ms  errors=0
+dense  r2 zbi-rent batch  Q=  100000 total=    34.146 ms  errors=0
+dense  r2 zbi-nohint batch  Q=  100000 total=    28.076 ms  errors=0
+dense  r3 zbi batch  Q=  100000 total=    26.998 ms  errors=0
+dense  r3 zbi-map batch  Q=  100000 total=    30.519 ms  errors=0
+dense  r3 zbi-rent batch  Q=  100000 total=    39.708 ms  errors=0
+dense  r3 zbi-nohint batch  Q=  100000 total=    27.945 ms  errors=0
+dense  r4 zbi batch  Q=  100000 total=    25.905 ms  errors=0
+dense  r4 zbi-map batch  Q=  100000 total=    28.778 ms  errors=0
+dense  r4 zbi-rent batch  Q=  100000 total=    31.125 ms  errors=0
+dense  r4 zbi-nohint batch  Q=  100000 total=    26.830 ms  errors=0
+dense  r0 zbi batch  Q= 1000000 total=    55.284 ms  errors=0
+dense  r0 zbi-map batch  Q= 1000000 total=    70.596 ms  errors=0
+dense  r0 zbi-rent batch  Q= 1000000 total=   337.929 ms  errors=0
+dense  r0 zbi-nohint batch  Q= 1000000 total=    55.885 ms  errors=0
+dense  r1 zbi batch  Q= 1000000 total=    55.445 ms  errors=0
+dense  r1 zbi-map batch  Q= 1000000 total=    74.632 ms  errors=0
+dense  r1 zbi-rent batch  Q= 1000000 total=   318.618 ms  errors=0
+dense  r1 zbi-nohint batch  Q= 1000000 total=    47.759 ms  errors=0
+dense  r2 zbi batch  Q= 1000000 total=    48.191 ms  errors=0
+dense  r2 zbi-map batch  Q= 1000000 total=    50.254 ms  errors=0
+dense  r2 zbi-rent batch  Q= 1000000 total=   409.158 ms  errors=0
+dense  r2 zbi-nohint batch  Q= 1000000 total=    53.740 ms  errors=0
+dense  r3 zbi batch  Q= 1000000 total=    56.256 ms  errors=0
+dense  r3 zbi-map batch  Q= 1000000 total=    48.140 ms  errors=0
+dense  r3 zbi-rent batch  Q= 1000000 total=   371.795 ms  errors=0
+dense  r3 zbi-nohint batch  Q= 1000000 total=    47.739 ms  errors=0
+dense  r4 zbi batch  Q= 1000000 total=    51.104 ms  errors=0
+dense  r4 zbi-map batch  Q= 1000000 total=    49.884 ms  errors=0
+dense  r4 zbi-rent batch  Q= 1000000 total=   337.328 ms  errors=0
+dense  r4 zbi-nohint batch  Q= 1000000 total=    48.849 ms  errors=0
+dense  r0 zbi batch  Q=10000000 total=   230.804 ms  errors=0
+dense  r0 zbi-map batch  Q=10000000 total=   201.159 ms  errors=0
+dense  r0 zbi-rent batch  Q=10000000 total=  3545.508 ms  errors=0
+dense  r0 zbi-nohint batch  Q=10000000 total=   289.907 ms  errors=0
+dense  r1 zbi batch  Q=10000000 total=   178.714 ms  errors=0
+dense  r1 zbi-map batch  Q=10000000 total=   192.317 ms  errors=0
+dense  r1 zbi-rent batch  Q=10000000 total=  3692.292 ms  errors=0
+dense  r1 zbi-nohint batch  Q=10000000 total=   312.035 ms  errors=0
+dense  r2 zbi batch  Q=10000000 total=   211.902 ms  errors=0
+dense  r2 zbi-map batch  Q=10000000 total=   190.414 ms  errors=0
+dense  r2 zbi-rent batch  Q=10000000 total=  3619.760 ms  errors=0
+dense  r2 zbi-nohint batch  Q=10000000 total=   312.062 ms  errors=0
+dense  r3 zbi batch  Q=10000000 total=   221.167 ms  errors=0
+dense  r3 zbi-map batch  Q=10000000 total=   190.923 ms  errors=0
+dense  r3 zbi-rent batch  Q=10000000 total=  3599.733 ms  errors=0
+dense  r3 zbi-nohint batch  Q=10000000 total=   337.989 ms  errors=0
+dense  r4 zbi batch  Q=10000000 total=   217.069 ms  errors=0
+dense  r4 zbi-map batch  Q=10000000 total=   204.827 ms  errors=0
+dense  r4 zbi-rent batch  Q=10000000 total=  3752.480 ms  errors=0
+dense  r4 zbi-nohint batch  Q=10000000 total=   348.576 ms  errors=0
+sparse r0 zbi batch  Q=     100 total=     0.807 ms  errors=0
+sparse r0 zbi-map batch  Q=     100 total=     0.501 ms  errors=0
+sparse r0 zbi-rent batch  Q=     100 total=     0.173 ms  errors=0
+sparse r0 zbi-nohint batch  Q=     100 total=     0.165 ms  errors=0
+sparse r1 zbi batch  Q=     100 total=     0.163 ms  errors=0
+sparse r1 zbi-map batch  Q=     100 total=     0.467 ms  errors=0
+sparse r1 zbi-rent batch  Q=     100 total=     0.150 ms  errors=0
+sparse r1 zbi-nohint batch  Q=     100 total=     0.167 ms  errors=0
+sparse r2 zbi batch  Q=     100 total=     0.156 ms  errors=0
+sparse r2 zbi-map batch  Q=     100 total=     0.464 ms  errors=0
+sparse r2 zbi-rent batch  Q=     100 total=     0.150 ms  errors=0
+sparse r2 zbi-nohint batch  Q=     100 total=     0.165 ms  errors=0
+sparse r3 zbi batch  Q=     100 total=     0.158 ms  errors=0
+sparse r3 zbi-map batch  Q=     100 total=     0.423 ms  errors=0
+sparse r3 zbi-rent batch  Q=     100 total=     0.155 ms  errors=0
+sparse r3 zbi-nohint batch  Q=     100 total=     0.164 ms  errors=0
+sparse r4 zbi batch  Q=     100 total=     0.169 ms  errors=0
+sparse r4 zbi-map batch  Q=     100 total=     0.416 ms  errors=0
+sparse r4 zbi-rent batch  Q=     100 total=     0.157 ms  errors=0
+sparse r4 zbi-nohint batch  Q=     100 total=     0.151 ms  errors=0
+sparse r0 zbi batch  Q=    1000 total=     3.934 ms  errors=0
+sparse r0 zbi-map batch  Q=    1000 total=     2.884 ms  errors=0
+sparse r0 zbi-rent batch  Q=    1000 total=     1.170 ms  errors=0
+sparse r0 zbi-nohint batch  Q=    1000 total=     1.311 ms  errors=0
+sparse r1 zbi batch  Q=    1000 total=     1.942 ms  errors=0
+sparse r1 zbi-map batch  Q=    1000 total=     2.763 ms  errors=0
+sparse r1 zbi-rent batch  Q=    1000 total=     1.280 ms  errors=0
+sparse r1 zbi-nohint batch  Q=    1000 total=     1.702 ms  errors=0
+sparse r2 zbi batch  Q=    1000 total=     1.247 ms  errors=0
+sparse r2 zbi-map batch  Q=    1000 total=     2.939 ms  errors=0
+sparse r2 zbi-rent batch  Q=    1000 total=     1.240 ms  errors=0
+sparse r2 zbi-nohint batch  Q=    1000 total=     1.279 ms  errors=0
+sparse r3 zbi batch  Q=    1000 total=     1.407 ms  errors=0
+sparse r3 zbi-map batch  Q=    1000 total=     6.092 ms  errors=0
+sparse r3 zbi-rent batch  Q=    1000 total=     1.996 ms  errors=0
+sparse r3 zbi-nohint batch  Q=    1000 total=     1.429 ms  errors=0
+sparse r4 zbi batch  Q=    1000 total=     1.245 ms  errors=0
+sparse r4 zbi-map batch  Q=    1000 total=     2.649 ms  errors=0
+sparse r4 zbi-rent batch  Q=    1000 total=     1.182 ms  errors=0
+sparse r4 zbi-nohint batch  Q=    1000 total=     1.781 ms  errors=0
+sparse r0 zbi batch  Q=   10000 total=    21.591 ms  errors=0
+sparse r0 zbi-map batch  Q=   10000 total=    22.723 ms  errors=0
+sparse r0 zbi-rent batch  Q=   10000 total=    14.634 ms  errors=0
+sparse r0 zbi-nohint batch  Q=   10000 total=    13.639 ms  errors=0
+sparse r1 zbi batch  Q=   10000 total=    15.539 ms  errors=0
+sparse r1 zbi-map batch  Q=   10000 total=    20.746 ms  errors=0
+sparse r1 zbi-rent batch  Q=   10000 total=    12.992 ms  errors=0
+sparse r1 zbi-nohint batch  Q=   10000 total=    12.973 ms  errors=0
+sparse r2 zbi batch  Q=   10000 total=    18.545 ms  errors=0
+sparse r2 zbi-map batch  Q=   10000 total=    23.061 ms  errors=0
+sparse r2 zbi-rent batch  Q=   10000 total=    12.011 ms  errors=0
+sparse r2 zbi-nohint batch  Q=   10000 total=    11.965 ms  errors=0
+sparse r3 zbi batch  Q=   10000 total=    13.085 ms  errors=0
+sparse r3 zbi-map batch  Q=   10000 total=    19.593 ms  errors=0
+sparse r3 zbi-rent batch  Q=   10000 total=    12.613 ms  errors=0
+sparse r3 zbi-nohint batch  Q=   10000 total=    12.102 ms  errors=0
+sparse r4 zbi batch  Q=   10000 total=    13.221 ms  errors=0
+sparse r4 zbi-map batch  Q=   10000 total=    21.898 ms  errors=0
+sparse r4 zbi-rent batch  Q=   10000 total=    22.564 ms  errors=0
+sparse r4 zbi-nohint batch  Q=   10000 total=    13.368 ms  errors=0
+sparse r0 zbi batch  Q=  100000 total=    80.160 ms  errors=0
+sparse r0 zbi-map batch  Q=  100000 total=    44.434 ms  errors=0
+sparse r0 zbi-rent batch  Q=  100000 total=   138.654 ms  errors=0
+sparse r0 zbi-nohint batch  Q=  100000 total=    65.894 ms  errors=0
+sparse r1 zbi batch  Q=  100000 total=    60.264 ms  errors=0
+sparse r1 zbi-map batch  Q=  100000 total=    47.542 ms  errors=0
+sparse r1 zbi-rent batch  Q=  100000 total=   119.271 ms  errors=0
+sparse r1 zbi-nohint batch  Q=  100000 total=    67.391 ms  errors=0
+sparse r2 zbi batch  Q=  100000 total=    74.158 ms  errors=0
+sparse r2 zbi-map batch  Q=  100000 total=    48.553 ms  errors=0
+sparse r2 zbi-rent batch  Q=  100000 total=   119.017 ms  errors=0
+sparse r2 zbi-nohint batch  Q=  100000 total=    62.759 ms  errors=0
+sparse r3 zbi batch  Q=  100000 total=    59.072 ms  errors=0
+sparse r3 zbi-map batch  Q=  100000 total=    53.820 ms  errors=0
+sparse r3 zbi-rent batch  Q=  100000 total=   122.966 ms  errors=0
+sparse r3 zbi-nohint batch  Q=  100000 total=    72.072 ms  errors=0
+sparse r4 zbi batch  Q=  100000 total=    63.142 ms  errors=0
+sparse r4 zbi-map batch  Q=  100000 total=    42.975 ms  errors=0
+sparse r4 zbi-rent batch  Q=  100000 total=   112.460 ms  errors=0
+sparse r4 zbi-nohint batch  Q=  100000 total=    63.545 ms  errors=0
+sparse r0 zbi batch  Q= 1000000 total=   152.626 ms  errors=0
+sparse r0 zbi-map batch  Q= 1000000 total=   132.185 ms  errors=0
+sparse r0 zbi-rent batch  Q= 1000000 total=  1086.020 ms  errors=0
+sparse r0 zbi-nohint batch  Q= 1000000 total=   158.652 ms  errors=0
+sparse r1 zbi batch  Q= 1000000 total=   134.373 ms  errors=0
+sparse r1 zbi-map batch  Q= 1000000 total=   122.387 ms  errors=0
+sparse r1 zbi-rent batch  Q= 1000000 total=  1036.542 ms  errors=0
+sparse r1 zbi-nohint batch  Q= 1000000 total=   137.309 ms  errors=0
+sparse r2 zbi batch  Q= 1000000 total=   145.663 ms  errors=0
+sparse r2 zbi-map batch  Q= 1000000 total=   138.370 ms  errors=0
+sparse r2 zbi-rent batch  Q= 1000000 total=  1057.833 ms  errors=0
+sparse r2 zbi-nohint batch  Q= 1000000 total=   140.411 ms  errors=0
+sparse r3 zbi batch  Q= 1000000 total=   130.815 ms  errors=0
+sparse r3 zbi-map batch  Q= 1000000 total=   115.152 ms  errors=0
+sparse r3 zbi-rent batch  Q= 1000000 total=  1085.260 ms  errors=0
+sparse r3 zbi-nohint batch  Q= 1000000 total=   141.320 ms  errors=0
+sparse r4 zbi batch  Q= 1000000 total=   136.628 ms  errors=0
+sparse r4 zbi-map batch  Q= 1000000 total=   120.631 ms  errors=0
+sparse r4 zbi-rent batch  Q= 1000000 total=  1036.881 ms  errors=0
+sparse r4 zbi-nohint batch  Q= 1000000 total=   122.306 ms  errors=0
+sparse r0 zbi batch  Q=10000000 total=   904.859 ms  errors=0
+sparse r0 zbi-map batch  Q=10000000 total=   830.913 ms  errors=0
+sparse r0 zbi-rent batch  Q=10000000 total= 10592.975 ms  errors=0
+sparse r0 zbi-nohint batch  Q=10000000 total=   825.802 ms  errors=0
+sparse r1 zbi batch  Q=10000000 total=   819.149 ms  errors=0
+sparse r1 zbi-map batch  Q=10000000 total=   867.245 ms  errors=0
+sparse r1 zbi-rent batch  Q=10000000 total= 10666.988 ms  errors=0
+sparse r1 zbi-nohint batch  Q=10000000 total=   865.980 ms  errors=0
+sparse r2 zbi batch  Q=10000000 total=   907.213 ms  errors=0
+sparse r2 zbi-map batch  Q=10000000 total=   920.248 ms  errors=0
+sparse r2 zbi-rent batch  Q=10000000 total= 10295.705 ms  errors=0
+sparse r2 zbi-nohint batch  Q=10000000 total=   837.231 ms  errors=0
+sparse r3 zbi batch  Q=10000000 total=   883.510 ms  errors=0
+sparse r3 zbi-map batch  Q=10000000 total=   805.164 ms  errors=0
+sparse r3 zbi-rent batch  Q=10000000 total= 10489.709 ms  errors=0
+sparse r3 zbi-nohint batch  Q=10000000 total=   902.557 ms  errors=0
+sparse r4 zbi batch  Q=10000000 total=   888.501 ms  errors=0
+sparse r4 zbi-map batch  Q=10000000 total=   830.381 ms  errors=0
+sparse r4 zbi-rent batch  Q=10000000 total= 10252.762 ms  errors=0
+sparse r4 zbi-nohint batch  Q=10000000 total=   901.570 ms  errors=0
+dense  r0 zbi batch  Q=50000000 total=   298.861 ms  errors=0
+dense  r0 zbi-nohint batch  Q=50000000 total=   406.733 ms  errors=0
+dense  r1 zbi batch  Q=50000000 total=   298.268 ms  errors=0
+dense  r1 zbi-nohint batch  Q=50000000 total=   406.268 ms  errors=0
+dense  r2 zbi batch  Q=50000000 total=   307.234 ms  errors=0
+dense  r2 zbi-nohint batch  Q=50000000 total=   428.668 ms  errors=0
+sparse r0 zbi batch  Q=50000000 total=  4206.735 ms  errors=0
+sparse r0 zbi-nohint batch  Q=50000000 total=  4024.951 ms  errors=0
+sparse r1 zbi batch  Q=50000000 total=  4120.009 ms  errors=0
+sparse r1 zbi-nohint batch  Q=50000000 total=  4118.021 ms  errors=0
+sparse r2 zbi batch  Q=50000000 total=  4139.032 ms  errors=0
+sparse r2 zbi-nohint batch  Q=50000000 total=  3963.394 ms  errors=0

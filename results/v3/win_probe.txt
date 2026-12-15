@@ -1,0 +1,25 @@
+build 24.5 ms  J=781250 rb=20
+batch  S=0   51.25 ns/q  deferred  0.00%  bisected  2.55%  bad 0
+batch  S=1   49.30 ns/q  deferred  2.55%  bisected  0.00%  bad 0
+batch  S=4   42.83 ns/q  deferred 23.67%  bisected  0.12%  bad 0
+batch  S=3   40.07 ns/q  deferred 34.05%  bisected  0.43%  bad 0
+single S=0  147.66 ns/q  deferred  2.55%  bisected  2.55%  bad 0
+single S=1  142.30 ns/q  deferred  2.55%  bisected  0.00%  bad 0
+single S=4  106.70 ns/q  deferred 23.67%  bisected  0.12%  bad 0
+single S=3  116.25 ns/q  deferred 34.05%  bisected  0.43%  bad 0
+batch  S=0   48.60 ns/q  deferred  0.00%  bisected  2.55%  bad 0
+batch  S=1   47.55 ns/q  deferred  2.55%  bisected  0.00%  bad 0
+batch  S=4   37.60 ns/q  deferred 23.67%  bisected  0.12%  bad 0
+batch  S=3   39.37 ns/q  deferred 34.05%  bisected  0.43%  bad 0
+single S=0  134.20 ns/q  deferred  2.55%  bisected  2.55%  bad 0
+single S=1  138.23 ns/q  deferred  2.55%  bisected  0.00%  bad 0
+single S=4  102.68 ns/q  deferred 23.67%  bisected  0.12%  bad 0
+single S=3   99.68 ns/q  deferred 34.05%  bisected  0.43%  bad 0
+batch  S=0   46.66 ns/q  deferred  0.00%  bisected  2.55%  bad 0
+batch  S=1   44.63 ns/q  deferred  2.55%  bisected  0.00%  bad 0
+batch  S=4   37.07 ns/q  deferred 23.67%  bisected  0.12%  bad 0
+batch  S=3   34.29 ns/q  deferred 34.05%  bisected  0.43%  bad 0
+single S=0  137.19 ns/q  deferred  2.55%  bisected  2.55%  bad 0
+single S=1  137.89 ns/q  deferred  2.55%  bisected  0.00%  bad 0
+single S=4  106.49 ns/q  deferred 23.67%  bisected  0.12%  bad 0
+single S=3  102.56 ns/q  deferred 34.05%  bisected  0.43%  bad 0

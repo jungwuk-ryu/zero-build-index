@@ -1,0 +1,4 @@
+exhaustive /home/user/sosd_data/uniform_sparse_200M_uint32: checked=4294967310 present_values=195415773 mismatches=0 time=51.0s blocks_mapped=12208 blocks_certified=0 certified=0 table=0 table_fallbacks=0 model=4293918719 model_fallbacks=1464138988 model_bisected=18510161 simd=0
+exit=0 (batch, model forced, uniform_sparse_200M_uint32)
+exhaustive (single) /home/user/sosd_data/uniform_sparse_200M_uint32: checked=4294967310 present_values=195415773 mismatches=0 time=54.5s blocks_mapped=12208 blocks_certified=0 certified=0 table=0 table_fallbacks=0 model=4294915505 model_fallbacks=1464482404 model_bisected=18516431 simd=0
+exit=0 (single, model forced, uniform_sparse_200M_uint32)

@@ -1,0 +1,2 @@
+allkeys /home/user/sosd_data/uniform_dense_200M_uint32 neighbours=0: checked=200000000 mismatches=0 time=152.8s reads=200000001 probes=0 blocks_mapped=0 dir_slots=0
+exit=0

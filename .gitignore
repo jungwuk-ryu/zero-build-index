@@ -1,0 +1,39 @@
+# Build output (CMake: build/; other build folders too)
+build/
+build-*/
+cmake-build-*/
+out/
+CMakeUserPresets.json
+*.o
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.a
+*.lib
+
+# Data and scratch: SOSD files are 800 MB each, query files 300-600 MB.
+# Regenerate them (README "빠른 시작"); never commit them.
+data/
+work/
+uniform_*_uint32
+*.bin
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editors and OS
+.vscode/
+.idea/
+.vs/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local agent settings (each person's own)
+.claude/settings.local.json
+CLAUDE.local.md

@@ -1,0 +1,75 @@
+# io_probe and mem_floor, CPU 1, 2026-12-15 03:25 (before the main benchmark; same programs as bench/hw_constants.sh)
+== io_probe sparse rep 1
+open+fstat+3 preads (build-equivalent): 7.18 us  n=200000000 a0=18 an=4294967294
+pread     4 B random: 0.678 us/op
+pread    64 B random: 0.222 us/op
+pread   512 B random: 0.372 us/op
+pread  2048 B random: 0.629 us/op
+pread  4096 B random: 0.722 us/op
+pread  8192 B random: 1.079 us/op
+mmap first-touch random (default): 1.961 us/op
+mmap re-touch same pages: 0.025 us/op
+mmap() syscall alone: 6.27 us
+mmap first-touch random (MADV_RANDOM): 1.548 us/op
+mmap re-touch same pages: 0.008 us/op
+mmap() syscall alone: 6.95 us
+full scan via 4MB pread + sum: 150.3 ms
+full scan via mmap touch + sum: 141.4 ms
+mmap MAP_POPULATE whole file: 17.0 ms
+sink 859043842740549388
+== io_probe sparse rep 2
+open+fstat+3 preads (build-equivalent): 7.08 us  n=200000000 a0=18 an=4294967294
+pread     4 B random: 0.307 us/op
+pread    64 B random: 0.214 us/op
+pread   512 B random: 0.308 us/op
+pread  2048 B random: 0.490 us/op
+pread  4096 B random: 0.584 us/op
+pread  8192 B random: 0.937 us/op
+mmap first-touch random (default): 1.265 us/op
+mmap re-touch same pages: 0.008 us/op
+mmap() syscall alone: 4.63 us
+mmap first-touch random (MADV_RANDOM): 1.320 us/op
+mmap re-touch same pages: 0.008 us/op
+mmap() syscall alone: 4.62 us
+full scan via 4MB pread + sum: 156.7 ms
+full scan via mmap touch + sum: 141.8 ms
+mmap MAP_POPULATE whole file: 16.8 ms
+sink 859043842740549388
+== io_probe sparse rep 3
+open+fstat+3 preads (build-equivalent): 7.14 us  n=200000000 a0=18 an=4294967294
+pread     4 B random: 0.417 us/op
+pread    64 B random: 0.205 us/op
+pread   512 B random: 0.409 us/op
+pread  2048 B random: 0.585 us/op
+pread  4096 B random: 0.723 us/op
+pread  8192 B random: 0.963 us/op
+mmap first-touch random (default): 1.354 us/op
+mmap re-touch same pages: 0.009 us/op
+mmap() syscall alone: 4.63 us
+mmap first-touch random (MADV_RANDOM): 1.350 us/op
+mmap re-touch same pages: 0.008 us/op
+mmap() syscall alone: 4.51 us
+full scan via 4MB pread + sum: 150.2 ms
+full scan via mmap touch + sum: 144.7 ms
+mmap MAP_POPULATE whole file: 16.1 ms
+sink 859043842740549388
+== mem_floor sparse rep 1
+prefault (touch every page): 24.8 ms
+stream read 800MB: 138.9 ms = 5.76 GB/s
+random loads, prefetch distance  0: 13.09 ns/load
+random loads, prefetch distance  8: 13.18 ns/load
+random loads, prefetch distance 16: 13.16 ns/load
+random loads, prefetch distance 32: 12.84 ns/load
+random loads, prefetch distance 64: 12.25 ns/load
+dependent random loads (latency): 51.7 ns/load
+537282228357613402
+== mem_floor sparse rep 2
+prefault (touch every page): 21.6 ms
+stream read 800MB: 136.1 ms = 5.88 GB/s
+random loads, prefetch distance  0: 12.71 ns/load
+random loads, prefetch distance  8: 12.84 ns/load
+random loads, prefetch distance 16: 12.84 ns/load
+random loads, prefetch distance 32: 12.44 ns/load
+random loads, prefetch distance 64: 12.22 ns/load
+dependent random loads (latency): 50.8 ns/load
+537282228357613402

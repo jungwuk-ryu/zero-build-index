@@ -1,0 +1,29 @@
+/home/user/zbi/bench/io_probe.cpp: In function 'int main(int, char**)':
+/home/user/zbi/bench/io_probe.cpp:19:20: warning: ignoring return value of 'ssize_t pread(int, void*, size_t, __off_t)' declared with attribute 'warn_unused_result' [-Wunused-result]
+   19 |   uint64_t n; pread(fd,&n,8,0); uint32_t a0,an; pread(fd,&a0,4,8); pread(fd,&an,4,8+4*(n-1));
+      |               ~~~~~^~~~~~~~~~~
+/home/user/zbi/bench/io_probe.cpp:19:54: warning: ignoring return value of 'ssize_t pread(int, void*, size_t, __off_t)' declared with attribute 'warn_unused_result' [-Wunused-result]
+   19 |   uint64_t n; pread(fd,&n,8,0); uint32_t a0,an; pread(fd,&a0,4,8); pread(fd,&an,4,8+4*(n-1));
+      |                                                 ~~~~~^~~~~~~~~~~~
+/home/user/zbi/bench/io_probe.cpp:19:73: warning: ignoring return value of 'ssize_t pread(int, void*, size_t, __off_t)' declared with attribute 'warn_unused_result' [-Wunused-result]
+   19 |   uint64_t n; pread(fd,&n,8,0); uint32_t a0,an; pread(fd,&a0,4,8); pread(fd,&an,4,8+4*(n-1));
+      |                                                                    ~~~~~^~~~~~~~~~~~~~~~~~~~
+/home/user/zbi/bench/io_probe.cpp:26:115: warning: ignoring return value of 'ssize_t pread(int, void*, size_t, __off_t)' declared with attribute 'warn_unused_result' [-Wunused-result]
+   26 |     for(int i=0;i<R;i++){ uint64_t p=pos[i]; uint64_t off=8+4*p; off&=~63ull; if(off+sz>8+4*n) off=8+4*n-sz; pread(fd,buf,sz,off); sink+=buf[0]; }
+      |                                                                                                              ~~~~~^~~~~~~~~~~~~~~
+{
+ "t_open_us": 3.313,
+ "c_pread_us": 0.399,
+ "c_fault_us": 0.659,
+ "c_mlp_ns": 18.32,
+ "t_scan_ms": 83.16,
+ "file_bytes": 800000008,
+ "t_open_us_median": 3.934,
+ "c_pread_fresh_us_median": 1.0655000000000001,
+ "c_dep_load_ns": 119.6,
+ "tier_map_cert_dense_ms_median": 102.39,
+ "tier_map_sparse_ms_median": 140.33,
+ "tier_table_build_sparse_ms_median": 125.8,
+ "source": "bench/hw_constants.sh, CPU 1, page cache hot, 2026-12-15 04:10; floor constants are the minima over repetitions (t_open: new processes, open + fstat)"
+}
+HW_CONSTANTS_DONE

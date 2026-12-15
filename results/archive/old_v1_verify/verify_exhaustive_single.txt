@@ -1,0 +1,24 @@
+exhaustive (single) /home/user/sosd_data/uniform_dense_200M_uint32: checked=4294967310 present_values=200000000 mismatches=0 time=20.6s blocks_mapped=12208 blocks_certified=12208 certified=196691609
+exit=0
+exhaustive (single) /home/user/sosd_data/uniform_dense_200M_uint32: checked=4294967310 present_values=200000000 mismatches=0 time=22.9s blocks_mapped=12208 blocks_certified=12208 certified=199890155
+exit=0 (ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv_cert/cert_dup_boundary: checked=4294967310 present_values=2999939 mismatches=0 time=20.1s blocks_mapped=184 blocks_certified=123 certified=1969083
+exit=0
+exhaustive (single) /home/user/zbi_adv_cert/cert_dup_boundary: checked=4294967310 present_values=2999939 mismatches=0 time=21.3s blocks_mapped=184 blocks_certified=123 certified=2000455
+exit=0 (ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv_cert/cert_dupruns: checked=4294967310 present_values=3000000 mismatches=0 time=20.1s blocks_mapped=184 blocks_certified=146 certified=2352231
+exit=0
+exhaustive (single) /home/user/zbi_adv_cert/cert_dupruns: checked=4294967310 present_values=3000000 mismatches=0 time=19.6s blocks_mapped=184 blocks_certified=146 certified=2390481
+exit=0 (ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv_cert/cert_gaps: checked=4294967310 present_values=3000000 mismatches=0 time=20.4s blocks_mapped=184 blocks_certified=92 certified=1468104
+exit=0
+exhaustive (single) /home/user/zbi_adv_cert/cert_gaps: checked=4294967310 present_values=3000000 mismatches=0 time=20.2s blocks_mapped=184 blocks_certified=92 certified=1491919
+exit=0 (ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv_cert/cert_small: checked=4294967310 present_values=10000 mismatches=0 time=19.5s blocks_mapped=1 blocks_certified=1 certified=9742
+exit=0
+exhaustive (single) /home/user/zbi_adv_cert/cert_small: checked=4294967310 present_values=10000 mismatches=0 time=19.6s blocks_mapped=1 blocks_certified=1 certified=10002
+exit=0 (ZBI_EXPECT)
+exhaustive (single) /home/user/zbi_adv_cert/cert_top: checked=4294967310 present_values=1000000 mismatches=0 time=20.3s blocks_mapped=62 blocks_certified=62 certified=982926
+exit=0
+exhaustive (single) /home/user/zbi_adv_cert/cert_top: checked=4294967310 present_values=1000000 mismatches=0 time=20.5s blocks_mapped=62 blocks_certified=62 certified=999222
+exit=0 (ZBI_EXPECT)

@@ -1,0 +1,13 @@
+build 138.7 ms bits=22
+batch v2    35.01 ns/q  deferred  0.00%  bisected  1.43%  bad 0
+batch v3    27.67 ns/q  deferred 16.74%  bisected  0.00%  bad 0
+single v2   71.38 ns/q  deferred  0.00%  bisected  1.43%  bad 0
+single v3   75.95 ns/q  deferred 16.74%  bisected  0.00%  bad 0
+batch v2    32.12 ns/q  deferred  0.00%  bisected  1.43%  bad 0
+batch v3    27.78 ns/q  deferred 16.74%  bisected  0.00%  bad 0
+single v2   70.93 ns/q  deferred  0.00%  bisected  1.43%  bad 0
+single v3   75.44 ns/q  deferred 16.74%  bisected  0.00%  bad 0
+batch v2    33.15 ns/q  deferred  0.00%  bisected  1.43%  bad 0
+batch v3    31.85 ns/q  deferred 16.74%  bisected  0.00%  bad 0
+single v2   70.13 ns/q  deferred  0.00%  bisected  1.43%  bad 0
+single v3   74.29 ns/q  deferred 16.74%  bisected  0.00%  bad 0
