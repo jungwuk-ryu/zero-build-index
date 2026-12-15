@@ -7,6 +7,6 @@ Dockerfile  text eol=lf
 # Measured records and the team's original code stay byte-for-byte as they were
 # written (some have CRLF line ends); GitHub's language stats skip the records.
 results/**                       -text linguist-generated
-compare/r8_linux/r8_search.cpp   -text
-compare/run_experiment_orig.py   -text
 docs/figures/*.svg               -text linguist-generated
+# The team's R8 package, kept byte-for-byte as received (CRLF, BOM)
+compare/r8_team/**               -text

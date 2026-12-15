@@ -3,6 +3,9 @@
 #     gcc also: every uint32 value per file and call mode, every answering path
 #     forced (sampled model, table, AVX2/SSE2 kernels), skewed and certificate files.
 #   Windows (MSVC): quickstart.ps1 (build, data, CLI, benchmark with answer check).
+#   Both: compare/quick_compare.py runs R8 (the team's code; on Windows its own
+#     harness and Job object runner built from compare/r8_team), CRR, bs0 and ZBI
+#     through the team protocol on the 20M-key files, every answer checked.
 # Timings on CI runners are not measurements (AGENTS.md section 5).
 name: CI
 on:
@@ -39,6 +42,10 @@ jobs:
       - run: python -m pip install numpy
       - name: Quickstart (build, data, random checks, CLI, mini benchmark)
         run: bash scripts/quickstart.sh ${{ matrix.full && '--exhaustive' || '' }}
+      - name: R8, CRR, bs0 and ZBI under the team protocol (answers checked)
+        run: |
+          python compare/quick_compare.py data/uniform_sparse_20M_uint32 --counts 1 1000 100000 --repeats 2 --out work/compare/sparse
+          python compare/quick_compare.py data/uniform_dense_20M_uint32 --counts 1 1000 100000 --repeats 2 --out work/compare/dense
       - name: Every answering path forced, every uint32 value
         if: matrix.full
         run: bash bench/verify_paths.sh data/uniform_sparse_20M_uint32
@@ -66,3 +73,10 @@ jobs:
       - name: Quickstart (build, data, CLI, benchmark with answer check)
         shell: pwsh
         run: ./scripts/quickstart.ps1
+      - name: R8 (team harness, Job object runner), CRR, bs0 and ZBI under the team protocol
+        shell: pwsh
+        run: |
+          python compare/quick_compare.py data/uniform_sparse_20M_uint32 --counts 1 1000 100000 --repeats 2 --out work/compare/sparse
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python compare/quick_compare.py data/uniform_dense_20M_uint32 --counts 1 1000 100000 --repeats 2 --out work/compare/dense
+          if ($LASTEXITCODE -ne 0) { exit 1 }

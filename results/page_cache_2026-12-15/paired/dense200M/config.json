@@ -1,0 +1,37 @@
+{
+  "data": "/home/user/sosd_data/uniform_dense_200M_uint32",
+  "data_sha256": "f55c8d1b7a26355f060ee26cd915027d737259cea72e7d38e4dfaea67aacadf5",
+  "bench": "/home/user/zero-build-index/build/zbi_r8bench",
+  "bench_sha256": "c9edf25f4286ba46b489db7a6c9e0019dad4ee7dad72cbf1acc1e248394b8049",
+  "runner": "/home/user/zero-build-index/build/job_runner_linux",
+  "limit": 512000000,
+  "counts": [
+    100,
+    1000,
+    10000,
+    100000
+  ],
+  "repeats": 10,
+  "seed": 20261105,
+  "methods": {
+    "zbi": {},
+    "bs0": {
+      "ZBI_METHOD": "bs0"
+    }
+  },
+  "hit_sha256": "2925c313eace40dc4066b9d6b5637e3cc4354dd6c1dad6e6a76ce971cb611b4d",
+  "miss_sha256": "6c4745ee92ed185760977b48f628b241934f3cdee76df9ffeac23ecd285f0278",
+  "schedule": "per (rep, Q): methods in order, reversed on odd reps",
+  "meminfo_before": {
+    "MemTotal": "16473196 kB",
+    "Cached": "2198840 kB",
+    "FileHugePages": "1634304 kB"
+  },
+  "verify_zbi": 0,
+  "verify_bs0": 0,
+  "meminfo_after": {
+    "MemTotal": "16473196 kB",
+    "Cached": "2198884 kB",
+    "FileHugePages": "1634304 kB"
+  }
+}

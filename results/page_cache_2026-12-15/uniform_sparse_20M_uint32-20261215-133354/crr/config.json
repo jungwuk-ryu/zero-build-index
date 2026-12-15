@@ -1,0 +1,30 @@
+{
+  "data": "/home/user/zero-build-index/data/uniform_sparse_20M_uint32",
+  "out": "/home/user/zero-build-index/work/compare/uniform_sparse_20M_uint32-20261215-133354/crr",
+  "counts": [
+    1,
+    1000,
+    100000
+  ],
+  "repeats": 2,
+  "hit_rate": 0.5,
+  "seed": 20261105,
+  "limit": 512000000,
+  "expected_rows": 20000000,
+  "source": "compare/quick_compare.py",
+  "bench": "/home/user/zero-build-index/build/zbi_r8bench",
+  "runner": "/home/user/zero-build-index/build/job_runner_linux",
+  "rows": 20000000,
+  "platform": "Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "cache": "explicit sequential pre-read; not cold",
+  "data_sha256": "cc0bafe98bdc797c477b8c159b7fa373221012f6994a3ed55960253b9b57996e",
+  "bench_sha256": "c9edf25f4286ba46b489db7a6c9e0019dad4ee7dad72cbf1acc1e248394b8049",
+  "runner_sha256": "ee9178c410446f886f0d631c7f0657f1c6f2755591a9dc508dd7ed0057575e24",
+  "bench_path": "/home/user/zero-build-index/build/zbi_r8bench",
+  "runner_path": "/home/user/zero-build-index/build/job_runner_linux",
+  "env": {
+    "ZBI_METHOD": "crr"
+  },
+  "note": "same protocol as the team R8 run_experiment.py; bench/runner selectable"
+}

@@ -1,6 +1,6 @@
-// Linux port of the team's R8 harness (R8_SOSD/r8_bench.cpp) for a same-machine
+// Linux port of the team's R8 harness (compare/r8_team/r8_bench.cpp) for a same-machine
 // comparison with ZBI.  The data structure itself is the team's unmodified
-// r8_search.cpp (included below).  Only the Windows-specific parts of the
+// compare/r8_team/r8_search.cpp (included below).  Only the Windows-specific parts of the
 // harness were replaced; timing boundaries, query files, generation and the
 // JSON output are kept as in the original:
 //   CreateFileW / CreateFileMappingW / MapViewOfFile  -> open + mmap (generation/oracle only)
@@ -16,7 +16,7 @@
 #include <cstring>
 #include <iomanip>
 #define R8_NO_MAIN
-#include "r8_search.cpp"
+#include "../r8_team/r8_search.cpp"
 using Clock=std::chrono::steady_clock;
 static void need(bool ok,const char* s){if(!ok)throw std::runtime_error(s);}
 static double elapsed(Clock::time_point a,Clock::time_point b){return std::chrono::duration<double,std::milli>(b-a).count();}

@@ -1,0 +1,26 @@
+{
+  "result": {
+    "method": "bs0",
+    "rows": 20000000,
+    "core_bytes": 0,
+    "build_ms": 0.01249,
+    "hit_ms": 2.785801,
+    "miss_ms": 0.146322,
+    "total_ms": 2.944613,
+    "end_to_end_ms": 6.563213,
+    "peak_working_set_bytes": 85876736,
+    "peak_pagefile_bytes": 356352,
+    "hit_checksum": 50115427063,
+    "miss_checksum": 0,
+    "mismatches": 0
+  },
+  "job": {
+    "limit_bytes": 512000000,
+    "peak_job_commit_bytes": 2387968,
+    "peak_process_commit_bytes": 2387968,
+    "child_exit_code": 0
+  },
+  "wall_ms": 12.33095599999956,
+  "verified_hit_count": 5000,
+  "verified_miss_count": 5000
+}

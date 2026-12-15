@@ -80,11 +80,14 @@ SOSD `uniform_dense_200M_uint32`·`uniform_sparse_200M_uint32`(uint32 키 2억 �
 
 용어(자세한 것은 `REPORT.md` §1.2, §2, §7):
 - **Q**: 한 프로세스가 받는 질의 수. **묶음(batch)**: 여러 키를 한 번에 넘기는 호출. **하나씩(single)**: 키마다 한 번 호출.
-- **R8**: 팀의 최종 코드(압축 인덱스, 빌드에서 파일 전체를 읽음). 원본 소스 `compare/r8_linux/r8_search.cpp`를 Linux 하니스
-  (`r8_bench_linux.cpp`)로 감싸 그대로 컴파일했다.
+- **R8**: 팀의 최종 코드(압축 인덱스, 빌드에서 파일 전체를 읽음). 팀 패키지 원본은 `compare/r8_team/`(Windows 하니스·Job 러너 포함)이고,
+  Linux에서는 그 `r8_search.cpp`를 Linux 하니스(`compare/r8_linux/r8_bench_linux.cpp`)로 감싸 그대로 컴파일했다.
 - **CRR**: 팀 개선 보고서의 구조(분할 Header·Rank·Low + 등차 접두부). 원 코드를 받지 못해 보고서대로 재구현했다(`compare/crr.hpp`).
 - **bs0**: 빌드 없이 파일 매핑 위에서 이진 탐색만 하는 대조군. "빌드하지 않는 것"의 효과를 따로 보려고 둔다.
-- **R8 프로토콜**: 팀의 측정 방식. 팀 원본 스크립트는 `compare/run_experiment_orig.py`, Linux로 옮긴 판은 `compare/run_experiment.py`다.
+- **비교 대상 코드**: R8은 팀 원본(`compare/r8_team/`), CRR·BS·RS는 보고서대로 재구현(`compare/crr.hpp`, `bench/baselines.hpp`),
+  bs0는 `compare/zbi_r8bench.cpp`의 대조군. 출처와 빌드는 README의 "비교 대상 코드" 표. 네 구조를 한 번에 돌리는 확인용 스크립트는
+  `compare/quick_compare.py`, 방법끼리의 짝 측정은 `compare/pair_methods.py`.
+- **R8 프로토콜**: 팀의 측정 방식. 팀 원본 스크립트는 `compare/r8_team/run_experiment.py`, 실행 파일을 고르게 한 판은 `compare/run_experiment.py`다.
   새 프로세스, 512MB 한도, 실행 전 파일 미리 읽기, 10회.
 - **v2 / v3**: `include/zbi_v2.hpp`(보고서 §0–§6을 잰 판) / `include/zbi.hpp`(최종, §7).
 - **탐침 / 표본 모델 / 테이블**: ZBI가 질의 수에 따라 사는 세 단계(빌드 0 / n/256 라인 / 파일 1회 통과). **가격표**: 단계마다
@@ -128,7 +131,7 @@ SOSD `uniform_dense_200M_uint32`·`uniform_sparse_200M_uint32`(uint32 키 2억 �
 | `include/platform.hpp` | 메모리 제한, CPU 고정, 메모리 측정 | Windows·Linux 둘 다 빌드 확인 |
 | `src/zbi_main.cpp` | 대화형 CLI(평가에 쓰는 프로그램) | 출력 형식을 바꾸면 README 예시도 |
 | `bench/` | 벤치마크, 기준선(BS, RadixSpline), 검증 도구·스크립트, 측정 도구 | 스크립트는 `bench/env.sh`의 경로 변수를 쓴다 |
-| `compare/` | 팀 R8 프로토콜 비교(R8 하니스 이식, CRR 재구현, 집계, 천장, v2 대 v3) | `r8_linux/r8_search.cpp`와 `run_experiment_orig.py`는 팀 원본이라 고치지 않는다 |
+| `compare/` | 팀 R8 프로토콜 비교(R8 하니스 이식, CRR 재구현, 집계, 천장, v2 대 v3) | `r8_team/`은 팀 원본이라 고치지 않는다(바이트 단위 그대로, CRLF·BOM 포함) |
 | `tools/` | 데이터 생성기 | `gen_sosd_uniform.py`의 기본 출력은 공식 파일과 비트 단위로 같아야 한다 |
 | `scripts/` | 빠른 시작, README 그림 | — |
 | `results/` | 측정·검증 기록 | **기존 파일은 고치지 않는다.** 새 측정은 새 폴더로 |
@@ -171,6 +174,8 @@ docker build -t zbi . && docker run --rm -v "$PWD/data:/zbi/data" zbi   # Linux�
    비교할 두 실행 파일은 이 스크립트의 `PROGS`에서 바꾼다.
 2. 결과는 **비(기준/새것)의 기하평균과 95% 구간**으로 낸다. 구간이 1을 포함하면 "차이를 보이지 못함"이다.
 3. 측정 중에는 다른 무거운 작업(빌드, 검증, 다른 측정)을 돌리지 않는다. 측정 스크립트는 CPU를 고정한다(`taskset`, `pin`).
+   Linux에서는 측정 전후의 `/proc/meminfo`(`Cached`, `FileHugePages`)를 결과와 함께 남긴다. 파일이 큰 폴리오로 캐시되었는지에 따라
+   매핑 폴트 비용이 바뀌어 bs0와 ZBI의 순서가 뒤집힌 칸이 있었다(`REPORT.md` §7.9-9). `compare/pair_methods.py`는 이것을 자동으로 남긴다.
 4. 평가 조건을 지킨다: 새 프로세스, 512MB 제한(`job_runner_linux` 또는 `--mem-limit 512`), 실행 전 데이터 파일 순차 읽기, 단일 스레드.
    위 도구(`taskset`, `job_runner_linux`)는 Linux용이다. Windows에서는 `bench/run_bench.ps1`이 같은 일(CPU 고정, Job object 512MB,
    미리 읽기, 방법을 번갈아 실행)을 한다.
@@ -205,6 +210,10 @@ PR 설명은 `.github/pull_request_template.md`를 따른다. 핵심:
 - **결정 시점.** 묶음의 모델 결정이 호출 단위라 첫 호출(R8 하니스는 65,536개)이 모델 없이 답한다(§7.9-5, 정리 15 (가)의 "결정 전 질의").
 - **분포 적응.** 치우친 분포에서 디렉터리와 테이블이 몇 슬롯에 몰린다(§6-5, §7.9-2). 매듭 키의 정렬 보조 배열(PGM·RS의 상위 단계)
   같은 구조. 과제 데이터(uniform)에는 해당하지 않지만 구조의 일반성 문제다.
+- **가격 적응 rent-or-buy.** 블록을 위치 지정 읽기로 빌릴지 매핑으로 살지의 가격("읽기 8회 = 폴트 1회", §6-9)이 상수다. 데이터
+  파일이 큰 폴리오로 캐시되어 폴트가 싸진 날, 그 탓에 sparse Q = 1만·3만에서 bs0에 1.3배 졌다(§7.9-9, 짝 측정의 95% 구간이 1 아래).
+  첫 접근부터 매핑을 사게 하면 그 구간에서 3배 빨라졌다. 실행 중에 관측한 폴트·읽기 비용으로 가격을 정하는 규칙은 결정의 입력을
+  바꾸는 구조적 변경이고, 정리 5·15의 경쟁비를 관측 가격으로 다시 보여야 한다.
 - **콜드 캐시.** 페이지 캐시가 비어 있고 Q ≈ 10만이면 임의 디스크 읽기가 순차 읽기보다 느리다(§5.7, §6-4). "파일 순차 1회 읽기"를
   스키 대여의 선택지로 더하는 구조. 팀 측정 조건(미리 읽기) 밖이다.
 - **commit 상한.** 표본 모델을 산 뒤 테이블을 사면 표본 모델 7.3MB를 놓지 않는다(§7.9-8).
@@ -218,7 +227,7 @@ PR 설명은 `.github/pull_request_template.md`를 따른다. 핵심:
 
 ## 8. 하지 말 것
 
-- 받은 실행 파일(.exe 등)을 돌리지 않는다. 팀 R8 하니스는 소스(`compare/r8_linux/`)에서 빌드한다.
+- 받은 실행 파일(.exe 등)을 돌리지 않는다. 팀 R8은 소스에서 빌드한다(Windows: CMake의 `r8_bench`·`job_runner` 타깃, Linux: `compare/r8_linux/`).
 - `results/`의 기존 기록, `include/zbi_v2.hpp`, 팀 원본 파일을 고치지 않는다.
 - 데이터 파일, 질의 파일(`*.bin`), 빌드 결과를 커밋하지 않는다(`.gitignore`가 막는다).
 - 구현 최적화(SIMD, 비트 연산, 컴파일러 옵션, 임계값 튜닝)를 자료구조의 성과로 쓰지 않는다. 작은 Q의 큰 배율을 구조의 근거로

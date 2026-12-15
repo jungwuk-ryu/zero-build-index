@@ -1,0 +1,26 @@
+{
+  "result": {
+    "method": "zbi",
+    "rows": 200000000,
+    "core_bytes": 1154568,
+    "build_ms": 0.009406,
+    "hit_ms": 4.84868,
+    "miss_ms": 4.449143,
+    "total_ms": 9.307229,
+    "end_to_end_ms": 11.254576,
+    "peak_working_set_bytes": 59662336,
+    "peak_pagefile_bytes": 3526656,
+    "hit_checksum": 492708334784,
+    "miss_checksum": 0,
+    "mismatches": 0
+  },
+  "job": {
+    "limit_bytes": 512000000,
+    "peak_job_commit_bytes": 3792896,
+    "peak_process_commit_bytes": 3792896,
+    "child_exit_code": 0
+  },
+  "wall_ms": 15.48888600001419,
+  "verified_hit_count": 5000,
+  "verified_miss_count": 5000
+}

@@ -9,7 +9,8 @@ Dense와 Sparse에 같은 자료구조, 같은 코드를 씁니다. 헤더 하�
 - **빌드 = 파일 열기 + 읽기 2회.** 메모리 할당도, 크기 확인 시스템 콜도 없습니다(O(1)). 인덱스는 질의가 지나간 곳에서만 스스로 자랍니다.
 - **답은 데이터로 확인합니다.** 모델이 틀려도 답은 틀리지 않습니다. 2^32 전수 검증 91회를 포함한 222회의 검증 실행에서 불일치 0입니다.
 - **같은 기계, 같은 하니스에서 비교한 모든 구조보다 빠릅니다.** 팀 R8 프로토콜의 모든 Q(1–5천만)에서 R8·CRR·bs0보다 빠르고,
-  Q = 1에서는 R8보다 약 2만–3만 배 빠릅니다.
+  Q = 1에서는 R8보다 약 2만–3만 배 빠릅니다. 단, 데이터 파일이 큰 페이지로 캐시되어 매핑 폴트가 싼 상태에서는 sparse Q = 1만–3만에서
+  빌드 없는 이진 탐색(bs0)이 1.3배 빨랐습니다([한계](#한계), 보고서 §7.9-9).
 - **1000배에는 물리적 상한이 있습니다.** 이 기계에서 잰 기본 연산 비용으로 계산하면, R8·CRR보다 1000배 빠른 구조는 Q가
   1,641–3,679를 넘으면 존재할 수 없습니다. ZBI는 Q = 155–860까지 1000배를 냅니다.
 
@@ -225,13 +226,44 @@ $ printf '%s\n' "18 41 2651188809 4294967294" "find 19 2651188810 4294967295" qu
 | 중간보고서 규칙(ZBI·BS·RS, 단일 코어, 512MB) | `python3 bench/run_bench.py` → `python3 bench/summarize.py` | §5.2 |
 | 팀 R8 프로토콜(R8·CRR·ZBI·bs0) | `bash compare/run_r8proto.sh` → `python3 compare/r8agg.py results/r8proto` | §5.3 |
 | v2 대 v3 짝 측정 | `python3 compare/run_r8pair_v3.py <출력 폴더> 10` | §7.8 |
+| 네 구조를 한 번에(R8·CRR·bs0·ZBI, 확인용) | `python3 compare/quick_compare.py <data> --counts 1 1000 100000 --repeats 3` | 아래 [비교 대상 코드](#비교-대상-코드) |
+| 방법끼리 짝 측정(예: bs0 대 ZBI) | `python3 compare/pair_methods.py <data> <질의 파일 접두사> <출력 폴더> --method zbi= --method bs0=ZBI_METHOD=bs0` | §7.9-9 |
 | 기계 상수와 천장 | `bash bench/hw_constants.sh` → `python3 compare/ceiling.py` | §3.5–3.6 |
 | README 그림 | `python3 scripts/make_figures.py` | — |
 
 측정 스크립트는 Linux용입니다(CPU 고정에 `taskset`, 메모리 제한에 `RLIMIT_DATA`). 팀의 Windows 하니스로 재려면
 `python compare\run_experiment.py --data <data> --out <dir> --source "..." --bench build\zbi_r8bench.exe --runner <팀 job_runner.exe>`를
-씁니다(`run_experiment.py`는 팀 스크립트에 실행 파일 선택 옵션만 더한 것, 원본은 `compare/run_experiment_orig.py`).
+씁니다(`run_experiment.py`는 팀 스크립트에 실행 파일 선택 옵션만 더한 것, 원본은 `compare/r8_team/run_experiment.py`).
 같은 VM에서도 시간대에 따라 같은 측정이 1.5배까지 달라졌으므로, **두 구현의 비교는 반드시 같은 세션에서 번갈아 잽니다**(AGENTS.md).
+
+### 비교 대상 코드
+
+보고서가 비교한 구조는 모두 이 저장소의 코드로 다시 돌릴 수 있습니다. 출처는 셋입니다: 팀 원본(R8), 보고서를 보고 재구현(CRR, BS·RS),
+대조군(bs0).
+
+| 구조 | 코드 | 출처 | 빌드 |
+|---|---|---|---|
+| **R8**(팀 최종 코드) | `compare/r8_team/r8_search.cpp` | 팀 원본, 받은 그대로(수정 금지) | Windows: CMake 타깃 `r8_bench` / Linux: `build/r8_bench_linux` |
+| R8 하니스·Job 러너(Windows) | `compare/r8_team/r8_bench.cpp`, `job_runner.cpp`, `build.ps1`, `run_experiment.py`, `smoke_test.py`, `README.md` | 팀 원본, 받은 그대로 | CMake 타깃 `r8_bench`, `job_runner`(Windows에서만) |
+| R8 하니스·러너(Linux 이식) | `compare/r8_linux/r8_bench_linux.cpp`(팀 `r8_search.cpp`를 그대로 포함), `compare/job_runner_linux.cpp` | 이식(Windows API → POSIX, 측정 방식은 같음) | `build/r8_bench_linux`, `build/job_runner_linux` |
+| **CRR**(개선 보고서의 구조) | `compare/crr.hpp` | 보고서대로 재구현(원 코드를 받지 못함, 보고서 §6-11) | `build/zbi_r8bench`에 `ZBI_METHOD=crr` |
+| **bs0**(빌드 0 + 이진 탐색) | `compare/zbi_r8bench.cpp` 안 | 대조군 | `build/zbi_r8bench`에 `ZBI_METHOD=bs0` |
+| **BS·RS**(중간보고서) | `bench/baselines.hpp` | 중간보고서 설계대로 재구현(원 코드는 저장소에 없음) | `build/bench` (보고서 §5.2) |
+| ZBI v3 / v2 | `include/zbi.hpp` / `include/zbi_v2.hpp` | 이 저장소 | `build/zbi_r8bench` / `build/v2/zbi_r8bench` |
+
+팀의 10/30 초안 RS(두 단계 RadixSpline)는 코드를 받지 못해 넣지 않았고, 보고서 §1.2에 팀이 보고한 수치만 인용합니다.
+측정 스크립트(`compare/run_experiment.py`)는 팀 원본(`compare/r8_team/run_experiment.py`)에 실행 파일과 러너를 고르는 옵션만
+더한 것이라, 네 구조가 같은 질의 파일·같은 512MB 러너·같은 미리 읽기로 돌아갑니다.
+
+```sh
+# 빌드(make quick 또는 quickstart) 뒤 2천만 키 파일로 네 구조를 확인(모든 답을 정답과 대조). Windows에서는 python3 대신 python
+python3 compare/quick_compare.py data/uniform_sparse_20M_uint32 --counts 1 1000 100000 --repeats 3
+# 과제 데이터(2억 키, 800MB)로: data/uniform_sparse_200M_uint32 (make data)
+```
+
+결과는 `work/compare/<데이터>-<시각>/summary.md`(총 시간, 빌드, 최대 commit)에 씁니다. 방법마다 반복을 이어서 재므로
+확인용이고, 두 방법의 차이를 주장할 때는 `compare/pair_methods.py`나 `compare/run_r8pair_v3.py`의 짝 측정을 씁니다.
+Windows에서는 CMake가 팀의 `r8_bench.exe`와 `job_runner.exe`를 소스에서 빌드하고 `quick_compare.py`가 그것을 씁니다.
 
 ## 저장소 구성
 
@@ -242,7 +274,7 @@ $ printf '%s\n' "18 41 2651188809 4294967294" "find 19 2651188810 4294967295" qu
 | `include/platform.hpp` | 512MB 메모리 제한(Windows Job object / POSIX `RLIMIT_DATA`), CPU 고정, 메모리 측정 |
 | `src/zbi_main.cpp` | 대화형 프로그램 |
 | `bench/` | 벤치마크(`bench.cpp`), 기준선 재구현(`baselines.hpp`: 이진 탐색, 중간보고서 RadixSpline), 질의 생성, 검증 도구와 스크립트, 기계 상수 측정, 진단 도구, v3 창 측정(`probes/`) |
-| `compare/` | 팀 R8 프로토콜 비교: R8 하니스의 Linux 이식(`job_runner_linux.cpp`, `r8_linux/`: 팀 R8 코드는 수정하지 않음), 같은 하니스용 벤치(`zbi_r8bench.cpp`: ZBI·CRR·bs0), CRR 재구현(`crr.hpp`), 실행·집계·그림, 천장 분석, v2 대 v3 |
+| `compare/` | 팀 R8 프로토콜 비교: 팀 R8 패키지 원본(`r8_team/`, 수정하지 않음), 그 Linux 이식(`job_runner_linux.cpp`, `r8_linux/`), 같은 하니스용 벤치(`zbi_r8bench.cpp`: ZBI·CRR·bs0), CRR 재구현(`crr.hpp`), 한 번에 비교(`quick_compare.py`), 짝 측정(`pair_methods.py`), 실행·집계·그림, 천장 분석, v2 대 v3 |
 | `tools/` | SOSD 데이터 생성기(공식과 비트 단위 동일), 치우친·인증서 경계 테스트 파일 생성기 |
 | `scripts/` | 빠른 시작(`quickstart.sh`, `quickstart.ps1`), README 그림(`make_figures.py`) |
 | `results/` | 측정·검증 원자료([색인](results/README.md)) |
@@ -266,5 +298,10 @@ PR에는 그 변경이 구조적 기여인지 구현 최적화인지 적고, 구
 
 - 측정은 Linux VM에서 Windows 조건(단일 코어, 512MB, 따뜻한 페이지 캐시)을 흉내 내 했습니다. Windows 실측은 아닙니다(보고서 §5.1, §6-3).
   CI가 Windows(MSVC)에서 빌드와 정답 확인을 하지만, CI 서버의 시간은 측정으로 쓰지 않습니다.
-- R8 하니스의 Linux 이식과 CRR은 팀 코드·보고서를 보고 옮기거나 재구현한 것입니다. CRR은 원 코드를 받지 못해 보고서대로 재구현했습니다(§6-11).
+- 측정에 쓴 R8 하니스는 팀 원본(`compare/r8_team/`)의 Linux 이식입니다. 팀의 Windows 하니스 원본은 CI의 Windows 작업이 빌드해 돌리지만
+  정답 확인용입니다. CRR은 원 코드를 받지 못해 보고서대로 재구현했습니다(§6-11).
 - 탐침만 쓰는 구간(sparse 질의 1만–10만)에서는 v3의 이득이 없습니다(§7.9-6). 1000배의 천장은 v3에서도 그대로입니다(§7.9-1).
+- **bs0에 대한 우위는 페이지 캐시 상태에 달려 있습니다.** 두 데이터 파일이 거의 전부 2MB 폴리오로 캐시된 날 같은 실행 파일로
+  짝 측정(10쌍)을 했더니, sparse Q = 1만·3만에서 bs0가 1.29·1.31배 빨랐습니다(95% 구간 [0.643, 0.940], [0.700, 0.837]). dense와
+  다른 Q에서는 ZBI가 빨랐습니다. 원인은 블록을 매핑으로 살지 정하는 가격("읽기 8회 = 폴트 1회")이 상수라서로 봅니다. 관측한 폴트
+  비용으로 가격을 정하는 구조는 아직 구현하지 않았습니다(보고서 §7.9-9, `results/page_cache_2026-12-15/`).

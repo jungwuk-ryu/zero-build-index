@@ -46,6 +46,17 @@ if(MINGW)
   target_link_options(zbi_r8bench PRIVATE -municode)   # wmain on Windows
 endif()
 
+# The team's own Windows harness, unmodified (compare/r8_team): the R8
+# benchmark and the Job object runner used by compare/run_experiment.py.
+if(WIN32)
+  zbi_tool(r8_bench   compare/r8_team/r8_bench.cpp)     # team R8 (includes r8_search.cpp)
+  zbi_tool(job_runner compare/r8_team/job_runner.cpp)   # 512 MB Job object runner
+  if(MINGW)
+    target_link_options(r8_bench PRIVATE -municode)
+    target_link_options(job_runner PRIVATE -municode)
+  endif()
+endif()
+
 # POSIX tools (verification and measurement)
 if(NOT WIN32)
   zbi_tool(verify      bench/verify.cpp)        # exhaustive / all-keys / random verification

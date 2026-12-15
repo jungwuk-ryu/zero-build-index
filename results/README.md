@@ -20,6 +20,7 @@
 | `r8proto/v3pair/` | v2와 v3를 짝지어 잰 R8 프로토콜(720회): `samples.*`, `meta.json`, `summary.md` | §7.8 |
 | `r8proto/v3/` | 같은 비교를 팀 프로토콜의 블록 순서 그대로 잰 것 | §7.8 |
 | `r8proto/v3_prefix/` | 호출 단계 문제를 고치기 전 v3의 측정(고친 이유의 기록) | §7.8 |
+| `page_cache_2026-12-15/` | 데이터 파일이 큰 폴리오로 캐시된 상태에서 bs0 대 ZBI 짝 측정(`paired/`, `compare/pair_methods.py`)과 `compare/quick_compare.py` 실행들. 설명과 명령은 폴더의 `README.md` | §7.9-9 |
 | `archive/` | 개발 중 이전 단계의 측정·검증(보고서가 인용하지 않음). 비교용으로만 남김 | — |
 
 README의 그림(`docs/figures/`)은 `python3 scripts/make_figures.py`가 이 폴더의 `ceiling.md`와 `r8proto/v3pair/summary.md`에서 다시 그립니다.
