@@ -74,6 +74,7 @@ endif()
 if(WIN32)
   zbi_tool(r8_bench   compare/r8_team/r8_bench.cpp)     # team R8 (includes r8_search.cpp)
   zbi_tool(job_runner compare/r8_team/job_runner.cpp)   # 512 MB Job object runner
+  zbi_tool(win_prices bench/win_prices.cpp)              # Windows primitive costs (ReadFile, page faults, scans)
   if(MINGW)
     target_link_options(r8_bench PRIVATE -municode)
     target_link_options(job_runner PRIVATE -municode)

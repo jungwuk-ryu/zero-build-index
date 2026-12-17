@@ -178,8 +178,11 @@ docker build -t zbi . && docker run --rm -v "$PWD/data:/zbi/data" zbi   # Linux�
    Linux에서는 측정 전후의 `/proc/meminfo`(`Cached`, `FileHugePages`)를 결과와 함께 남긴다. 파일이 큰 폴리오로 캐시되었는지에 따라
    매핑 폴트 비용이 바뀌어 bs0와 ZBI의 순서가 뒤집힌 칸이 있었다(`REPORT.md` §7.9-9). `compare/pair_methods.py`는 이것을 자동으로 남긴다.
 4. 평가 조건을 지킨다: 새 프로세스, 512MB 제한(`job_runner_linux` 또는 `--mem-limit 512`), 실행 전 데이터 파일 순차 읽기, 단일 스레드.
-   위 도구(`taskset`, `job_runner_linux`)는 Linux용이다. Windows에서는 `bench/run_bench.ps1`이 같은 일(CPU 고정, Job object 512MB,
-   미리 읽기, 방법을 번갈아 실행)을 한다.
+   위 도구(`taskset`, `job_runner_linux`)는 Linux용이다. Windows에서는 `scripts/build_windows.ps1`(CMake 없이 `cl.exe`)로 빌드하고
+   `compare/run_r8pair_v3.py`를 그대로 쓴다. 이 스크립트는 Windows에서 팀의 `job_runner.exe`(Job object 512MB)와 `r8_bench.exe`를 부르고,
+   자신을 논리 CPU `$RUNNER_CPU`(기본 2)에 고정하며(러너와 자식이 이어받는다), 실행마다 전체 CPU 사용률(`sys_busy`)과 파일 캐시 크기를 남긴다.
+   `bench/run_bench.ps1`은 중간보고서 규칙의 옛 측정기(`bench.exe`)용이다. Windows에서는 다른 프로그램이 CPU를 쓰는지가 결과를 바꾸므로
+   `sys_busy`를 보고서에 함께 쓴다(`results/v5_windows/README.md`).
 5. 빌드 시간을 숨기지 않는다. 미리 만든 인덱스를 파일로 저장해 두고 읽는 식은 과제의 "빌드 + 검색" 측정을 우회하므로 금지.
 6. 질의 수 선언(`expect_queries`, R8 하니스가 넘기는 Q)은 써도 되지만, 선언이 없을 때(`ZBI_NOHINT=1`)의 동작도 망가뜨리지 않는다.
 
@@ -223,8 +226,9 @@ PR 설명은 `.github/pull_request_template.md`를 따른다. 핵심:
 
 - 탐침 구간의 부기 비용(§7.9-6: sparse 묶음 1만·10만에서 v3가 0.93배 쪽으로 치우침).
 - 가격표와 임계값을 평가용 노트북에서 다시 재기(§6-9, §7.9-3).
-- 측정 기여: Windows 실측은 아직 없다(§6-3. CI는 Windows의 빌드와 정답만 확인한다). 팀 노트북에서 `scripts/quickstart.ps1`과
-  R8 하니스로 잰 결과는 그 자체로 기여다.
+- 측정 기여: Windows 11 데스크톱 한 대의 실측이 `results/v5_windows/`(REPORT §7.13)에 있다. 아직 없는 것은 팀 노트북(i5-9300H)과 평가 기계의 측정이다.
+  거기서 `scripts/quickstart.ps1`과 R8 하니스(`compare/run_r8pair_v3.py`)로 잰 결과는 그 자체로 기여다. 이 데스크톱에서는 위치 지정 읽기가 7.5–9.3 µs, 블록 매핑 첫 접근이 2.4 µs라
+  Linux와 가격 방향이 다르다. dense 큰 Q의 CRR, Q 1천–3만의 bs0에서 v5가 이기지 못한 칸이 있다. 가격 상수(구현)와 가격 적응 rent-or-buy(7.1, 구조)를 가를 때 이 값이 출발점이다.
 
 ## 8. 하지 말 것
 

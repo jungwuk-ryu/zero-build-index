@@ -1,0 +1,75 @@
+{
+  "programs": {
+    "bs0": {
+      "path": "build\\zbi_r8bench.exe",
+      "sha256": "15e00044b01025a0025ff5c23687531dc4d9ddac461a9e7451eae47baae928fa"
+    },
+    "v5": {
+      "path": "build\\zbi_r8bench.exe",
+      "sha256": "15e00044b01025a0025ff5c23687531dc4d9ddac461a9e7451eae47baae928fa"
+    }
+  },
+  "runner": "build\\job_runner.exe",
+  "meminfo_before": {
+    "MemTotal": "50242860 kB",
+    "MemAvailable": "22543948 kB",
+    "SystemCache": "18837468 kB"
+  },
+  "cpu": 2,
+  "limit": 512000000,
+  "counts": [
+    1,
+    1000,
+    10000,
+    30000
+  ],
+  "repeats": 20,
+  "seed": 20261105,
+  "nohint": false,
+  "schedule": "per (rep, Q): bs0b v5b, reversed on even reps (numbered from 1)",
+  "host": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.14.3",
+    "logical_cpus": 12,
+    "cpu": "AMD Ryzen 5 1600X Six-Core Processor"
+  },
+  "dense": {
+    "meminfo_before": {
+      "MemTotal": "50242860 kB",
+      "MemAvailable": "22530392 kB",
+      "SystemCache": "18844672 kB"
+    },
+    "data_sha256": "f55c8d1b7a26355f060ee26cd915027d737259cea72e7d38e4dfaea67aacadf5",
+    "hit_sha256": "ae565c0e97b6b827500e3b6523d704d8c5a0116abef642bebbfebe7990a71fa1",
+    "miss_sha256": "09d875e36eb1d0d58709d1ade704530fc08bee5428afbb2e117dc8c618ab5d8c",
+    "verify_bs0_batch": 0,
+    "verify_v5_batch": 0,
+    "meminfo_after": {
+      "MemTotal": "50242860 kB",
+      "MemAvailable": "22575628 kB",
+      "SystemCache": "18941528 kB"
+    }
+  },
+  "sparse": {
+    "meminfo_before": {
+      "MemTotal": "50242860 kB",
+      "MemAvailable": "22417300 kB",
+      "SystemCache": "18970760 kB"
+    },
+    "data_sha256": "a528ae0215ac64d8ea8816fc6ee591ea1a55e2d9d274c6516312d437b442786d",
+    "hit_sha256": "128dd7faf395922db04c7ec47b9bc1e5a318422efea1ad6664b74641105a2ffc",
+    "miss_sha256": "e043bc503caa2bc5ecd8ad687300778fe9e98cb43655c9e5db7e5bdca2ff8e5b",
+    "verify_bs0_batch": 0,
+    "verify_v5_batch": 0,
+    "meminfo_after": {
+      "MemTotal": "50242860 kB",
+      "MemAvailable": "22834852 kB",
+      "SystemCache": "19998588 kB"
+    }
+  },
+  "meminfo_after": {
+    "MemTotal": "50242860 kB",
+    "MemAvailable": "22834900 kB",
+    "SystemCache": "19998588 kB"
+  }
+}

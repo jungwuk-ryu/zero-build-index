@@ -1,5 +1,6 @@
-# From a fresh clone to a checked build on Windows (x64).  Needs: CMake >= 3.16
-# with Visual Studio 2022 (or MinGW-w64), Python 3 with numpy.
+# From a fresh clone to a checked build on Windows (x64).  Needs: Visual Studio 2022
+# (C++ desktop workload; CMake >= 3.16 is used when installed, else scripts\build_windows.ps1
+# calls cl.exe directly) or MinGW-w64, and Python 3 with numpy.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\quickstart.ps1          20M-key files (~2 min)
 #   powershell -ExecutionPolicy Bypass -File scripts\quickstart.ps1 -Full    official SOSD files (200M keys, 1.6 GB)
@@ -19,12 +20,23 @@ $Work = Join-Path $Root 'work'
 New-Item -ItemType Directory -Force -Path $Data, $Work | Out-Null
 $Py = if (Get-Command python -ErrorAction SilentlyContinue) { 'python' } else { 'py' }
 
-Write-Host '== 1/4 build (cmake, Release)'
-cmake -S . -B build | Out-File (Join-Path $Work 'cmake.log')
-if ($LASTEXITCODE -ne 0) { throw 'cmake configure failed (see work\cmake.log)' }
-cmake --build build --config Release -j | Out-File -Append (Join-Path $Work 'cmake.log')
-if ($LASTEXITCODE -ne 0) { Get-Content (Join-Path $Work 'cmake.log') -Tail 30; throw 'build failed' }
+if (Get-Command cmake -ErrorAction SilentlyContinue) {
+  Write-Host '== 1/4 build (cmake, Release)'
+  cmake -S . -B build | Out-File (Join-Path $Work 'cmake.log')
+  if ($LASTEXITCODE -ne 0) { throw 'cmake configure failed (see work\cmake.log)' }
+  cmake --build build --config Release -j | Out-File -Append (Join-Path $Work 'cmake.log')
+  if ($LASTEXITCODE -ne 0) { Get-Content (Join-Path $Work 'cmake.log') -Tail 30; throw 'build failed' }
+} else {
+  Write-Host '== 1/4 build (cmake not found: cl.exe via scripts\build_windows.ps1, same flags)'
+  & (Join-Path $PSScriptRoot 'build_windows.ps1') | Out-File (Join-Path $Work 'cmake.log')
+}
 Write-Host '   ok: build\zbi.exe build\bench.exe build\gen_queries.exe build\zbi_r8bench.exe'
+
+# Windows PowerShell 5.1 (the Windows 10 default) turns any text a native program writes to stderr
+# into a terminating error under 'Stop' (gen_queries prints its progress there), and pipes text to
+# native programs with a BOM.  PowerShell 7 does neither.  Exit codes are checked explicitly below.
+$ErrorActionPreference = 'Continue'
+$OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 
 & $Py compare/test_rs_pair.py
 if ($LASTEXITCODE -ne 0) { throw 'RadixSpline paired harness check failed' }
@@ -40,7 +52,11 @@ foreach ($f in $Dense, $Sparse) { [System.IO.File]::ReadAllBytes($f).Length | Ou
 
 Write-Host '== 3/4 interactive CLI (one line = one command)'
 $Keys = & $Py tools/demo_keys.py $Sparse
-($Keys, 'quit') | & (Join-Path $Root 'build\zbi.exe') $Sparse | ForEach-Object { "   $_" }
+if ($LASTEXITCODE -ne 0) { throw 'tools/demo_keys.py failed' }
+$Cli = ($Keys, 'quit') | & (Join-Path $Root 'build\zbi.exe') $Sparse
+if ($LASTEXITCODE -ne 0) { throw 'zbi.exe failed' }
+$Cli | ForEach-Object { "   $_" }
+if ($Cli -match '^error:') { throw 'zbi.exe rejected the demo keys' }
 
 Write-Host '== 4/4 mini benchmark: total = build + all queries (us), one new process per run'
 '   {0,-7} {1,-8} {2,-6} {3,12} {4,12} {5,8}' -f 'data', 'method', 'Q', 'build_us', 'total_us', 'errors'

@@ -39,8 +39,15 @@ using platform::MemInfo;
 using platform::memory_info;
 
 // ---------------------------------------------------------------- parsing
+// A UTF-8 byte order mark is not part of the first token.  Windows PowerShell 5.1 prepends one to
+// text piped to a program (seen on Windows 11 with `"18 41" | zbi.exe`), and Notepad saves one in files.
+static const char* skip_bom(const char* s) {
+  return (s[0] == '\xEF' && s[1] == '\xBB' && s[2] == '\xBF') ? s + 3 : s;   // NUL-terminated: reads stop at the first mismatch
+}
+
 // Splits a line into integers.  Returns false on a token that is not an integer.
 static bool parse_ints(const char* s, std::vector<int64_t>& out, std::string* bad) {
+  s = skip_bom(s);
   while (*s) {
     while (*s && (std::isspace((unsigned char)*s) || *s == ',' || *s == ';')) ++s;
     if (!*s) break;
@@ -211,7 +218,7 @@ int main(int argc, char** argv) {
     }
     if (eof && line.empty()) break;
     const Clock::time_point p0 = Clock::now();
-    const char* s = line.c_str();
+    const char* s = skip_bom(line.c_str());
     while (*s && std::isspace((unsigned char)*s)) ++s;
     if (!*s) continue;
     if (!std::strncmp(s, "quit", 4) || !std::strncmp(s, "exit", 4)) break;

@@ -36,6 +36,21 @@ def warm(path):
 
 def meminfo():
     out = {}
+    if os.name == 'nt':
+        # Windows has no /proc/meminfo.  GetPerformanceInfo's SystemCache (standby list +
+        # system working set) is the nearest counterpart of Linux "Cached"; FileHugePages has none.
+        import ctypes
+        from ctypes import wintypes
+
+        class PerfInfo(ctypes.Structure):
+            _fields_ = [('cb', wintypes.DWORD)] + [(n, ctypes.c_size_t) for n in (
+                'CommitTotal', 'CommitLimit', 'CommitPeak', 'PhysicalTotal', 'PhysicalAvailable', 'SystemCache',
+                'KernelTotal', 'KernelPaged', 'KernelNonpaged', 'PageSize', 'HandleCount', 'ProcessCount', 'ThreadCount')]
+        pi = PerfInfo(); pi.cb = ctypes.sizeof(pi)
+        if ctypes.windll.psapi.GetPerformanceInfo(ctypes.byref(pi), pi.cb):
+            kb = lambda pages: f'{pages * pi.PageSize // 1024} kB'
+            out.update(MemTotal=kb(pi.PhysicalTotal), MemAvailable=kb(pi.PhysicalAvailable), SystemCache=kb(pi.SystemCache))
+        return out
     try:
         for line in open('/proc/meminfo'):
             k, v = line.split(':', 1)
@@ -44,8 +59,33 @@ def meminfo():
         pass
     return out
 
+
+def cpu_times():
+    """(busy, total) system-wide CPU seconds on Windows, None elsewhere.  Two readings around a run give
+    the fraction of all logical CPUs that were busy during it (other programs included)."""
+    if os.name != 'nt':
+        return None
+    import ctypes
+    from ctypes import wintypes
+    idle, kern, user = (wintypes.FILETIME() for _ in range(3))
+    ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kern), ctypes.byref(user))
+    t = lambda f: ((f.dwHighDateTime << 32) | f.dwLowDateTime) / 1e7
+    total = t(kern) + t(user)                      # kernel time includes idle time
+    return total - t(idle), total
+
+
+def pin_driver(cpu):
+    """Windows: pin this process, and so the runner and its child that inherit the mask, to one logical CPU."""
+    if os.name != 'nt' or cpu is None:
+        return False
+    import ctypes
+    k32 = ctypes.windll.kernel32
+    k32.GetCurrentProcess.restype = ctypes.c_void_p
+    k32.SetProcessAffinityMask.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+    return bool(k32.SetProcessAffinityMask(k32.GetCurrentProcess(), 1 << cpu))
+
 def execute(args, env, limit):
-    p = subprocess.run([str(x) for x in args], capture_output=True, text=True, env=env)
+    p = subprocess.run([str(x) for x in args], capture_output=True, text=True, env=env, encoding='utf-8', errors='replace')
     if p.returncode: raise RuntimeError(f'exit {p.returncode}\n{p.stdout}\n{p.stderr}')
     result = json.loads(p.stdout.strip().splitlines()[-1])
     job = None

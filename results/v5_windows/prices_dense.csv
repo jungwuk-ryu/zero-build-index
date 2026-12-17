@@ -1,0 +1,7 @@
+pread64_us,us,8.263,9.25,10.26
+pread4k_us,us,9.814,10.51,11.32
+seq_read_GBps,GB/s,2.392,2.631,2.902
+map_fault4k_seq_us,us,1.606,1.855,2.081
+map_fault64k_rand_us,us,2.051,2.399,3.066
+map_scan_cold_GBps,GB/s,1.668,1.838,1.95
+map_scan_warm_GBps,GB/s,8.852,10.46,11.22
