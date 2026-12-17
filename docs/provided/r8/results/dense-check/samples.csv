@@ -1,0 +1,3 @@
+﻿repetition,queries,hit_count,miss_count,order,rows,core_bytes,build_ms,hit_ms,miss_ms,total_ms,end_to_end_ms,peak_working_set_bytes,peak_pagefile_bytes,hit_checksum,miss_checksum,mismatches,limit_bytes,peak_job_commit_bytes,peak_process_commit_bytes,child_exit_code,runner_wall_ms
+1,1000,500,500,hit,200000000,267108868,2108.3947,0.1401,0.0309,2108.5657,2111.4257,272891904,270790656,49538893740,0,,512000000,270790656,270790656,0,2197.0524000003024
+2,1000,500,500,miss,200000000,267108868,2086.9013,0.1257,0.0314,2087.0584,2089.577,272896000,270790656,49538893740,0,,512000000,270790656,270790656,0,2145.1007000000573

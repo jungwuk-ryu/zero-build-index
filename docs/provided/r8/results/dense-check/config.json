@@ -1,0 +1,21 @@
+{
+  "data": "data\\uniform_dense_200M_uint32",
+  "out": "results\\dense-check",
+  "counts": [
+    1000
+  ],
+  "repeats": 2,
+  "hit_rate": 0.5,
+  "seed": 20261105,
+  "limit": 512000000,
+  "expected_rows": 200000000,
+  "source": "공식 SOSD gen_uniform.py --uint32 --many, seed 42",
+  "rows": 200000000,
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.14.7",
+  "cache": "explicit sequential pre-read; not cold",
+  "data_sha256": "f55c8d1b7a26355f060ee26cd915027d737259cea72e7d38e4dfaea67aacadf5",
+  "bench_sha256": "093887682f6e45231c8a71806905fc13cec8ac9012be7d9d897e53493a21145b",
+  "runner_sha256": "5cbd213ceb957363e9542aaf2547470e21f96393f437bd0c29824b261ba3aed2",
+  "note": "R8 only; no CRR comparison; full R8 for Dense too"
+}

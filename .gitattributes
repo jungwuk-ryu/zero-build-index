@@ -10,3 +10,11 @@ results/**                       -text linguist-generated
 docs/figures/*.svg               -text linguist-generated
 # The team's R8 package, kept byte-for-byte as received (CRLF, BOM)
 compare/r8_team/**               -text
+# Original two-stage RadixSpline sources and checksums, including CRLF files.
+compare/rs_team/**               -text whitespace=cr-at-eol
+
+# Documents and unmodified supplementary records received with the midterm source.
+docs/provided/r8/** -text whitespace=cr-at-eol
+docs/provided/*.pdf binary
+# Preserve the upstream SOSD generator, including its last empty line.
+docs/provided/r8/gen_uniform.py whitespace=cr-at-eol,-blank-at-eof

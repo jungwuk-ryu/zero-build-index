@@ -1,0 +1,8 @@
+{
+  "scope": "synthetic 100000-row fixtures only; NOT official SOSD 200M results",
+  "end_to_end_dense_sparse": true,
+  "runs_per_dataset": 4,
+  "oracle_corruption_rejected": true,
+  "allocation_64MiB_allowed": true,
+  "allocation_600MiB_rejected_under_512MB_job": true
+}

@@ -1,15 +1,18 @@
 # ZBI: 빌드하지 않는 자기정제 보간 인덱스 — 최종 보고서
 
-자료구조실습 팀 프로젝트 · SOSD `uniform_dense_200M_uint32` / `uniform_sparse_200M_uint32` · 작성일 2026-12-15
+자료구조실습 팀 프로젝트 · SOSD `uniform_dense_200M_uint32` / `uniform_sparse_200M_uint32` · 작성일 2026-12-15 · 중간보고서 원본 비교 추가 2026-12-17
 
 **목차**: 0 요약 · 1 문제와 기존 구현 · 2 설계 · 3 이론 · 4 검증 · 5 실험(5.1 환경 · 5.2 BS·RS · 5.3 R8 프로토콜(R8·CRR·bs0) ·
 5.4 1000배 교차점 · 5.5 ablation · 5.6 다른 기계 수치 · 5.7 콜드 캐시 · 5.8 메모리) · 6 한계 ·
-7 v3, v4(§7.10), v5(§7.11) · 8 재현 · 참고문헌
+7 v3, v4(§7.10), v5(§7.11) · [중간보고서 원본 비교](#712-중간보고서-radixspline과-v5의-직접-비교) · 8 재현 · [참고문헌](#참고문헌)
 
 
 ---
 
 ## 0. 요약
+
+**v5 추가 실험(§7.12).** [중간보고서 원본 RadixSpline](compare/rs_team/)과 ZBI v5의 기본 묶음 검색에서 질의 5천만 건의 총시간 비율은 dense 68.33배, sparse 13.16배였다.
+[전체 결과](results/v5_midterm/)에는 정렬 검사 생략과 질의 수 미선언 조건도 담았다. 기존 §1–6은 v2의 분석과 수치다.
 
 **ZBI(Zero-Build Index)**는 정렬된 uint32 키 파일에서 키의 첫 위치를 찾는 정확한 인덱스다. 핵심은 세 가지다.
 
@@ -117,13 +120,13 @@ ZBI(batch, single)를 R8·CRR(batch, single)·bs0 중 가장 빠른 것과 비�
 
 ### 1.2 비교 대상: 팀이 지금까지 만든 구현들
 
-팀 최종 구현은 **RadixSpline**이다. 이 보고서에서 직접 측정한 RS는 팀 중간보고서를 토대로 재구현한
-[`ChunkedRS`](bench/baselines.hpp)다. 팀 최종 소스의 실행 시간은 측정하지 않았다.
+팀이 선택한 자료구조는 **RadixSpline**이다. §7.12는 팀이 제공한 중간보고서 [`SplineIndex`](compare/rs_team/src/spline.hpp)를 측정했다.
+§5.2와 §7.11의 RS는 팀 중간보고서를 토대로 재구현한 [`ChunkedRS`](bench/baselines.hpp)다.
 R8은 팀에서 제공한 별도의 압축 인덱스다. R8 프로토콜은 여러 구현을 같은 조건에서 실행하는 측정 방식을 가리킨다.
 
 | 구현 | 구조 | 빌드 | 보고된 수치 (보고서 기계) |
 |---|---|---|---|
-| 중간보고서 RadixSpline | 청크(65,536행)별 RS, 512회 이상 조회 청크만 모델, 16-way 인터리브 | 열기·전체 정렬 검증·체크섬·계획: Θ(n) | i5-9300H: 빌드 683ms(dense)/827ms(sparse), Q=1천 dense 444ms |
+| 중간보고서 RadixSpline | 청크(65,536행)별 RS, 512회 이상 조회 청크만 모델, 16-way 인터리브 | 기본 설정에서 열기·전체 정렬 검증·계획. 결과 체크섬은 검색에 포함 | i5-9300H: 빌드 683ms(dense)/827ms(sparse), Q=1천 dense 444ms |
 | 중간보고서 이진 탐색 | 매핑 위 lower_bound | 전체 검증·체크섬: Θ(n) | 빌드 440ms/417ms, Q=1천 dense 437ms |
 | 팀 초안(10/30) 2단계 RS | 청크 경계 배열 + 청크별 RS, auto/lazy(ski-rental) | 큰 Q에서 전체 청크 빌드 ≈0.4초 | 합성 데이터, Xeon: 영빌드 BS 대비 1.2–4.4배 |
 | **R8** (팀 제공 소스) | 압축 인덱스(269MB commit) | 전체 스캔: Θ(n) | 이 VM에서 직접 실행: 빌드 ≈ 0.39초(dense)/0.60초(sparse) |
@@ -887,7 +890,7 @@ v3에서 더한 표본 모델의 전수 검증은 §7.7에 있다.
 
 **기준선.**
 * BS: 매핑 위의 `std::lower_bound`.
-* RS: 중간보고서 설계를 그대로 재구현했다. 청크 65,536행, 8행 샘플링, 오차 16, ±24 창이다. 묶음당 512회 이상 조회된 청크에만
+* RS 재구현(`ChunkedRS`)은 청크 65,536행, 8행 샘플링, 오차 16, ±24 창을 쓴다. 호출 간 조회 수를 누적해 512회에 도달한 청크에만
   모델을 만들고 그 비용은 빌드에 포함한다. 16-way 인터리브 + prefetch를 쓰고, 창 밖이면 galloping + lower_bound로 보정한다.
 * R8: 팀 코드(R8_SOSD.zip)를 Linux 하니스로 옮겨 그대로 컴파일했다(`compare/r8_linux`). 팀 패키지의 소스(검색 코드, Windows
   하니스, Job 러너, 빌드·측정 스크립트)는 받은 그대로 `compare/r8_team/`에 있다.
@@ -918,7 +921,7 @@ v3에서 더한 표본 모델의 전수 검증은 §7.7에 있다.
 * batch는 질의 전부를 한 번에 넘기고, single은 명령 하나에 키 하나다(Q ≤ 1만).
 * 반복 횟수: Q ≤ 100만은 10회, 1천만은 5회, 5천만은 3회. 표의 값은 중앙값이다.
 
-BS와 RS는 중간보고서 설계를 그대로 다시 구현한 것이다. 열기, 전체 정렬 검증, 체크섬, 계획을 포함하므로 빌드가 Θ(n)이다.
+이 절의 BS와 RS는 중간보고서에 따라 재구현했다. 원본과의 차이는 §7.12에 정리했다. 열기, 전체 정렬 검증, 체크섬, 계획을 포함하므로 빌드가 Θ(n)이다.
 **ablation 실행(§5.5)을 포함한 전체 1,086회 실행에서 틀린 답은 0개였다.**
 
 **dense / batch** (중앙값, ms; 배율 = 기준선 합계 ÷ ZBI 합계)
@@ -2051,7 +2054,62 @@ sparse 단건에서는 1천 건이 1.15배(1.06–1.25)였고 3천 건은 1.09�
 
 ---
 
+### 7.12 중간보고서 RadixSpline과 v5의 직접 비교
+
+**비교 대상.** 팀이 제공한 [2단계 RadixSpline](compare/rs_team/)의 `SplineIndex`를 사용했다.
+[배포 기록](compare/rs_team/SOURCE_INFO.json)에 따르면 핵심 헤더와 Job 러너는 팀 측정본과 같고, 실행기는 ARH80 선택 부분을 제외한 버전이다.
+이번 실험은 중간보고서 소스를 기준으로 한다. §5.2와 §7.11의 `rs`는 당시 보고서를 보고 작성한 `ChunkedRS`이며 그 수치는 별도 기록으로 유지한다.
+
+**분포와 비용.** [원본](compare/rs_team/src/spline.hpp)은 2억 키를 65,536행 단위로 나누므로 청크 수는 3,052다.
+기본 모드의 총 질의 수가 1,526건 미만이면 상위 경계 배열을 생략한다. 지연 구축 모드는 처음부터 경계를 저장하고 조회가 누적 512회에 이를 때 해당 청크의 모델을 만든다.
+묶음 모드는 계획 단위마다 조회 수를 다시 센다. 한 계획에 들어가는 범위 내 질의 수가 m이고 청크에 균일하게 흩어진다면 청크당 기대 조회 수는 m/3,052다.
+기존 측정기의 65,536건은 약 21.5회, 첨부 실행기의 4,194,304건은 약 1,374회다.
+따라서 더 작은 묶음을 강제하면 원본의 모델 생성 여부가 달라질 수 있다.
+[공통 측정기](compare/rs_pair.cpp)는 첨부 실행기와 같은 크기로 계획하고 검색한다.
+
+**정확성.** 상위 배열에서 질의 키 이상인 첫 경계의 직전 청크를 선택하고 다음 청크 첫 행까지 포함한다.
+따라서 청크 경계의 중복 키도 첫 위치를 찾을 수 있다. 스플라인은 8행마다 표본을 읽어 오차 폭 16으로 구축한다.
+예측 위치 앞뒤 24칸의 결과가 첫 위치인지 확인하고 필요하면 갤로핑과 이진 탐색으로 보정한다.
+초안의 오차 설명만으로 임의의 중복 길이에 대한 정확성을 가정하지 않았다.
+72개 조건에서 적중과 부재 순서를 바꿔 두 구현을 총 288회 재실행했다. [독립 정답과 대조](results/v5_midterm/verify.txt)한 답 980,563,552개 중 불일치는 0개였다.
+
+**실험 설계.** 새 프로세스에서 파일 열기, 초기 구축, 질의 계획, 적중·부재 검색과 결과 체크섬을 합산했다.
+원본의 `plan()`은 구축 시간에, v5가 검색 중 수행하는 모델 생성은 해당 검색 시간에 들어간다.
+질의 파일 읽기와 정답 검증은 두 구현 모두 시간에서 제외했다.
+Linux에서 같은 컴파일러와 옵션, CPU 한 코어, 미리 읽은 파일, 512,000,000바이트 제한을 사용했다.
+둘을 같은 질의로 연달아 실행하고 회차마다 순서를 뒤집었다. [조건과 재현 명령](results/v5_midterm/README.md#재현)에 실행 파일과 입력 해시의 위치를 적었다.
+
+| 묶음 질의 수 | dense RS / v5 평균 시간(ms) | dense 배율 (95% 구간) | sparse RS / v5 평균 시간(ms) | sparse 배율 (95% 구간) |
+|---:|---:|---:|---:|---:|
+| 1,000 | 95.87 / 0.534 | 179.51 (155.86–206.75) | 102.95 / 1.351 | 88.27 (42.86–181.79) |
+| 1,000,000 | 323.31 / 10.927 | 29.44 (20.47–42.34) | 577.37 / 50.429 | 11.41 (10.36–12.56) |
+| 50,000,000 | 6,674.74 / 97.759 | 68.33 (61.95–75.37) | 13,688.03 / 1,041.220 | 13.16 (11.95–14.50) |
+
+[기본 묶음](results/v5_midterm/rs_team/summary.md)에서 4회씩 측정했다. 시간은 산술평균이고 배율은 회차별 총시간 비율의 기하평균이다.
+[총수 미선언 단건](results/v5_midterm/rs_team_single/summary.md)에서는 5회씩 측정했다. 1천 건에서 dense 192.84배(132.19–281.33), sparse 54.16배(20.87–140.56)였다.
+모든 신뢰구간은 회차별 로그 비율의 양측 95% t 구간이다.
+
+**작은 질의 수에서 정렬 검사 비용을 분리했다.** 정렬된 파일이 주어진다는 가정하에 v5는 두 번 읽고 시작한다.
+기본 RS는 열 때 정렬을 전수 검사한다. 1천 건에서 RS의 초기 구축은 dense 95.65 ms, sparse 102.53 ms다.
+따라서 기본 설정의 큰 배율을 보간 모델 하나의 효과로 해석할 수 없다.
+[RS도 정렬을 신뢰한 묶음 실험](results/v5_midterm/rs_trusted/summary.md)에서 1천 건은 dense 6.39배(5.61–7.28), sparse 5.09배(4.02–6.45)였다.
+최소 격차는 dense 부재 질의 1건의 1.62배(1.17–2.25)였다. [정렬 검사를 생략한 단건 실험](results/v5_midterm/rs_trusted_single/summary.md)도 별도 기록했다.
+
+**큰 질의 수에서 계산 비용을 확인했다.** 5천만 건의 기본 묶음에서는 두 데이터 모두 청크 3,052개의 모델을 모두 만들었다.
+RS의 계획 시간은 dense 1,831.91 ms, sparse 3,275.24 ms였다. 초기 정렬 검사 외에 조회 분류와 모델 구축 비용, 모델을 이용한 검색 시간이 든다.
+v5는 확인한 등차 구간에서는 위치를 계산하며, 압축 리프는 상위 비트로 범위를 정하고 하위 바이트를 검사한다.
+정렬을 신뢰한 별도 묶음 실험의 5천만 건은 dense 70.45배(66.61–74.51), sparse 14.60배(13.76–15.49)였다.
+이 결과는 같은 조건에서 두 프로그램 전체를 비교한 것이다. 개별 기법의 효과를 따로 추정하려면 §7.11처럼 기능을 분리한 측정이 필요하다.
+
+**제약과 해석.** 네 실험 72개 조건, 총 320쌍에서 v5의 시간이 더 짧았다. 묶음 실행에서 버퍼를 포함한 관측 최대 `VmData`는 RS 76.24 MB, v5 429.76 MB였다.
+v5가 더 많은 메모리를 사용한 대가까지 고려해야 한다. 측정 대상은 Linux용으로 파일 매핑과 메모리 할당을 이식한 중간보고서 코드다.
+Windows Job 실측이나 다른 분포에서의 성능은 이 결과로 확정할 수 없다.
+
+---
+
 ## 8. 파일 구성과 재현 방법
+
+추가 실험은 [중간보고서 원본·이식 및 재현 절차](results/v5_midterm/README.md)를 따른다. [제공 자료 색인](docs/provided/README.md)에 PDF와 출처별 보존 범위를 기록했다.
 
 | 경로 | 내용 |
 |---|---|
@@ -2065,6 +2123,7 @@ sparse 단건에서는 1천 건이 1.15배(1.06–1.25)였고 3천 건은 1.09�
 | `bench/probes/` | v3의 창 모양 측정(`win_probe.cpp`: 표본 모델, `frt_probe.cpp`: 테이블, §7.4. Linux 전용) |
 | `bench/run_bench.py`, `bench/summarize.py` | §5.2·§5.5 실험과 요약 |
 | `bench/hw_constants.sh` (`io_probe.cpp`, `mem_floor.cpp`, `hw_floor.cpp`, `tier_price.cpp`) | 이 기계의 기본 연산 비용과 ZBI 계층 가격 → `results/hw_constants.json`(`compare/hw_json.py`가 만든다. 하한에 쓰는 값은 `results/hw_constants_pre.txt`를 포함한 모든 측정의 최솟값, §3.5–3.6) |
+| [`compare/rs_team/`](compare/rs_team/), [`docs/provided/`](docs/provided/), [`results/v5_midterm/`](results/v5_midterm/) | 중간보고서 소스와 제공 문서, [공통 측정기](compare/rs_pair.cpp)로 얻은 네 실험의 결과와 [재현 명령](results/v5_midterm/README.md#재현) (§7.12) |
 | `compare/` | 팀 프로토콜 비교: 팀 R8 패키지의 소스 원본(`r8_team/`, 수정하지 않음. Windows에서는 CMake의 `r8_bench`·`job_runner` 타깃), R8 하니스의 Linux 이식(`job_runner_linux.cpp`, `r8_linux/`), 네 구조를 한 번에 돌리는 `quick_compare.py`, 방법끼리의 짝 측정 `pair_methods.py`, `zbi_r8bench.cpp`(ZBI·bs0·CRR을 같은 하니스로), `crr.hpp`(CRR 보고서 기반 재구현), `run_r8proto.sh`, `r8agg.py`, `r8plot.py`, `ceiling.py`(천장과 지배 조건, 그림 `results/r8proto/fig_ceiling.png`, §3.5–3.6), `hw_json.py`, `null_bound.py`(모델 없는 불가능성 증명: `zbi_r8bench`의 null 방법을 같은 프로토콜로 실행, §3.6), 버전별 짝 측정(`run_r8pair_v3.py`, §7.8·§7.10), v3( `run_r8proto_v3.sh` + `r8agg_v3.py`: 팀 프로토콜 그대로, §7.8) |
 | `tools/` | SOSD 데이터 생성기(공식 gen_uniform.py와 비트 단위 동일), 적대적·인증서 경계 데이터 생성기 |
 | `results/` | v4와 v5의 검증과 짝 측정은 `results/v4/`, `results/v5/`에 있다. 원시 측정값(`bench_raw.csv`, `r8proto/*/samples.csv`, null은 `r8proto/*-null/`), 요약(`summary.md`, `r8proto/summary.md`, `ceiling.md`, `null_bound.md`), 그래프, 검증 로그. v3: 검증 로그와 창 측정 `results/v3/`, v2 대 v3 짝 측정 `results/r8proto/v3pair/`, 팀 프로토콜 `results/r8proto/v3/`(요약 `summary.md`), 최종 코드 직전 판의 측정 `results/r8proto/v3_prefix/`, 페이지 캐시 상태에 따른 bs0 대 ZBI 짝 측정 `results/page_cache_2026-12-15/`(§7.9-9) |
@@ -2149,16 +2208,62 @@ $ printf '%s\n' "18 41 2651188809 4294967294" "find 19 2651188810 4294967295" qu
 ---
 
 ## 참고문헌
-1. A. Kipf, R. Marcus, A. van Renen, M. Stoian, A. Kemper, T. Kraska, T. Neumann. *RadixSpline: A Single-Pass Learned Index.* aiDM@SIGMOD 2020.
-2. R. Marcus, A. Kipf, A. van Renen, M. Stoian, S. Misra, A. Kemper, T. Neumann, T. Kraska. *Benchmarking Learned Indexes.* PVLDB 14(1), 2020. (SOSD)
-3. Y. Perl, A. Itai, H. Avni. *Interpolation Search — A Log Log N Search.* CACM 21(7), 1978.
-4. N. Santoro, J. B. Sidney. *Interpolation-Binary Search.* Information Processing Letters 20(4), 1985.
-5. P. Van Sandt, Y. Chronis, J. M. Patel. *Efficiently Searching In-Memory Sorted Arrays: Revenge of the Interpolation Search?* SIGMOD 2019.
-6. S. Idreos, M. L. Kersten, S. Manegold. *Database Cracking.* CIDR 2007.
-7. A. R. Karlin, M. S. Manasse, L. Rudolph, D. D. Sleator. *Competitive Snoopy Caching.* Algorithmica 3, 1988. (스키 대여)
-8. M. Purohit, Z. Svitkina, R. Kumar. *Improving Online Algorithms via ML Predictions.* NeurIPS 2018. (예측이 붙은 스키 대여)
-9. O. Kocberber, B. Falsafi, B. Grot. *Asynchronous Memory Access Chaining.* PVLDB 9(4), 2015. (AMAC)
-10. S. Chen, A. Ailamaki, P. B. Gibbons, T. C. Mowry. *Improving Hash Join Performance through Prefetching.* ICDE 2004. (그룹 prefetch)
-11. T. Kraska, A. Beutel, E. H. Chi, J. Dean, N. Polyzotis. *The Case for Learned Index Structures.* SIGMOD 2018.
-12. P. Ferragina, G. Vinciguerra. *The PGM-index.* PVLDB 13(8), 2020.
-13. 팀 내부 자료: 중간보고서(2026.11.13), 팀 보고서 초안(2026.10.30), SOSD CRR 개선 보고서, R8_SOSD 패키지(코드·실험 스크립트).
+
+### 설계에 사용한 개념과 근거
+
+아래 표는 이 저장소의 설계 설명과 각 문헌을 연결한다. [1]–[12]는 v5 개발 당시 보고서에 기록된 논문이다.
+각 논문에서 다룬 문제와 이 프로젝트가 별도로 검증한 주장을 구분한다. 비용 상수, 전환점, 접근 횟수 및 속도 배율은 이 저장소의 분석과 실험에서 얻었다.
+
+| 보고서의 설계 | 관련 연구 | 적용한 원리와 적용 범위 |
+|---|---|---|
+| 위치 예측과 정답 확인 (§2.2–2.6, §3.1) | [3]–[5], [11] | 정렬된 키 사이의 상대 위치로 후보를 구한다. 분포가 균일할 때 보간 탐색에 유리한 평균 비용과 실제 파일의 최악 비용을 구분한다. v5는 첫 위치의 경계를 확인하고 보간이 실패하면 이진 탐색으로 범위를 줄인다. |
+| 블록 경계, 표본, radix 디렉터리 (§2.3, §7.3, §7.11) | [1], [11], [12] | 키에서 순위를 예측하고 후보 구간 안에서 정확한 위치를 찾는다. v5의 블록당 첫 키와 256키 표본은 정렬 순서로 범위를 보장한다. PGM의 오차 보장이나 RadixSpline의 모델 구축 비용을 v5의 성능 보장으로 쓰지 않는다. |
+| 빗나간 구간만 정제 (§2.4–2.5) | [6] | 질의에서 얻은 정보를 다음 질의에 남긴다. ZBI는 정렬된 원본을 읽기 전용으로 두고 관측한 키와 위치를 별도 디렉터리에 저장한다. |
+| 직접 읽기와 매핑의 전환, 모델 생성 시점 (§2.7–2.9, §3, §7.5, §7.11) | [7], [8] | 반복 비용과 한 번 내는 비용을 비교하는 스키 대여 문제를 적용한다. 질의 수를 알 때와 모를 때를 구분한다. 고정 비용 모형의 경쟁비는 실제 페이지 폴트 시간을 보장하지 않는다. |
+| 묶음 검색 (§2.10, §7.4) | [9], [10] | 독립적인 질의들을 번갈아 진행하고 필요한 주소를 미리 요청해 메모리 지연을 겹친다. 16개 레인은 단일 스레드에서 처리한다. SIMD와 미리 읽기는 구현 최적화로 분류한다. |
+| 데이터와 시간 경계 (§1, §5, §7.12) | [2], [13], [18]–[21] | SOSD의 정렬된 정수 파일을 쓰고 과제의 첫 위치·부재 판정에 맞춰 검증한다. 원본 파일 열기와 질의 중 생성한 인덱스 비용까지 반영한다. |
+
+### 기존 보고서에 기록된 논문
+
+1. A. Kipf, R. Marcus, A. van Renen, M. Stoian, A. Kemper, T. Kraska, T. Neumann (2020). [RadixSpline: A Single-Pass Learned Index](https://doi.org/10.1145/3401071.3401659). aiDM at SIGMOD. 스플라인과 radix 디렉터리를 결합하는 설계.
+2. R. Marcus, A. Kipf, A. van Renen, M. Stoian, S. Misra, A. Kemper, T. Neumann, T. Kraska (2020). [Benchmarking Learned Indexes](https://doi.org/10.14778/3421424.3421425). PVLDB 14(1). [공개 원고](https://arxiv.org/abs/2006.12804). 데이터 분포와 기존 탐색 구조를 함께 비교하는 방법.
+3. Y. Perl, A. Itai, H. Avni (1978). [Interpolation Search—A Log Log N Search](https://doi.org/10.1145/359545.359557). Communications of the ACM 21(7). 균일 분포에서의 보간 탐색 분석.
+4. N. Santoro, J. B. Sidney (1985). *Interpolation-Binary Search*. Information Processing Letters 20(4). [서지 검색](https://dblp.org/search?q=Santoro%20Sidney%20Interpolation-Binary%20Search). 보간과 이진 탐색을 결합하는 방법.
+5. P. Van Sandt, Y. Chronis, J. M. Patel (2019). [Efficiently Searching In-Memory Sorted Arrays: Revenge of the Interpolation Search?](https://doi.org/10.1145/3299869.3300075). SIGMOD. 정렬 배열에서 보간의 계산 비용과 메모리 접근 비용.
+6. S. Idreos, M. L. Kersten, S. Manegold (2007). [Database Cracking](https://ir.cwi.nl/pub/12236/12236.pdf). CIDR. 질의와 함께 진행되는 적응형 인덱싱.
+7. A. R. Karlin, M. S. Manasse, L. Rudolph, D. D. Sleator (1988). [Competitive Snoopy Caching](https://doi.org/10.1007/BF01762111). Algorithmica 3. 반복 지출과 일회 지출을 비교하는 온라인 결정.
+8. M. Purohit, Z. Svitkina, R. Kumar (2018). [Improving Online Algorithms via ML Predictions](https://proceedings.neurips.cc/paper_files/paper/2018/file/73a427badebe0e32caa2e1fc7530b7f3-Paper.pdf). NeurIPS. 예측 정확도와 최악 비용의 관계.
+9. O. Kocberber, B. Falsafi, B. Grot (2015). [Asynchronous Memory Access Chaining](https://doi.org/10.14778/2856318.2856321). PVLDB 9(4). 독립적인 탐색 상태를 교차 실행하는 AMAC.
+10. S. Chen, A. Ailamaki, P. B. Gibbons, T. C. Mowry (2004). *Improving Hash Join Performance through Prefetching*. ICDE. [서지 검색](https://dblp.org/search?q=Improving%20Hash%20Join%20Performance%20through%20Prefetching). 그룹별 메모리 미리 읽기.
+11. T. Kraska, A. Beutel, E. H. Chi, J. Dean, N. Polyzotis (2018). [The Case for Learned Index Structures](https://doi.org/10.1145/3183713.3196909). SIGMOD. 정렬 배열의 위치를 함수로 근사하는 관점.
+12. P. Ferragina, G. Vinciguerra (2020). [The PGM-index: A Fully-Dynamic Compressed Learned Index with Provable Worst-Case Bounds](https://doi.org/10.14778/3389133.3389135). PVLDB 13(8). [공개 원고](https://arxiv.org/abs/1910.06169). 구간별 선형 모델의 오차와 공간을 제어하는 비교 연구.
+
+### 팀 설계 자료에서 인용한 보충 문헌
+
+[초안 13쪽](docs/provided/draft.pdf#page=13)과 [ARH80 14쪽](docs/provided/arh80.pdf#page=14)에서 추가로 확인한 배경 문헌이다.
+특히 [16], [17]은 ARH80과 v5의 압축 표현 차이를 설명하는 데 사용한다. v5의 압축 리프는 하위 바이트와 그룹 경계를 저장하며, 넘친 그룹은 원본에서 검색한다.
+
+13. A. Kipf et al. (2019). [SOSD: A Benchmark for Learned Indexes](https://arxiv.org/abs/1911.13014). NeurIPS Workshop on ML for Systems. 정렬 데이터셋과 비교 과제.
+14. T. Neumann, S. Michel (2008). *Smooth Interpolating Histograms with Error Guarantees*. BNCOD. [서지 검색](https://dblp.org/search?q=Smooth%20Interpolating%20Histograms%20with%20Error%20Guarantees). 기울기 범위를 이용한 선형 근사.
+15. P.-V. Khuong, P. Morin (2017). [Array Layouts for Comparison-Based Searching](https://arxiv.org/abs/1509.05053). ACM Journal of Experimental Algorithmics 22. 배열 배치와 캐시 접근.
+16. G. Ottaviano, R. Venturini (2014). [Partitioned Elias-Fano Indexes](https://doi.org/10.1145/2600428.2609615). SIGIR. 단조 수열의 상위·하위 비트 분리.
+17. S. Vigna. [Broadword Implementation of Rank/Select Queries](https://vigna.di.unimi.it/ftp/papers/Broadword.pdf). 저자 공개본. 워드 단위 rank/select 연산.
+
+### 과제, 팀 자료와 구현 출처
+
+18. [검색 성능 개선하기 과제 안내](docs/provided/assignment.pdf#page=2), 2–3쪽. 빌드와 적중·부재 검색의 합, 단일 스레드, 정수 입력, Windows 환경과 세 가지 평가 항목.
+19. 팀 중간보고서(2026-11-13, 기존 §1·§5 인용)와 [검색 성능 개선 팀 프로젝트 보고서 초안](docs/provided/draft.pdf)(2026-10-30), §§3–7. 초안의 합성 데이터 측정과 중간보고서의 수치는 각각의 조건에만 적용한다. 이번 첨부에는 10월 초안과 중간보고서용 코드가 있다.
+20. [RadixSpline 중간보고서 원본](compare/rs_team/README.md), [배포 내역](compare/rs_team/SOURCE_INFO.json), [해시](compare/rs_team/SHA256SUMS.txt). [SplineIndex](compare/rs_team/src/spline.hpp)의 계획·탐색과 [실행기](compare/rs_team/src/main.cpp)의 타이머 경계를 §7.12에 적용했다. 기존 [ChunkedRS 재구현](bench/baselines.hpp)은 §5.2·§7.11에 사용했다.
+21. [팀 R8 원본 패키지](compare/r8_team/README.md), [압축 인덱스](compare/r8_team/r8_search.cpp), [정답 생성과 계측](compare/r8_team/r8_bench.cpp). 중복 키의 첫 위치, 적중·부재 파일, 총시간과 메모리 측정의 기준이다.
+22. 팀의 *CRR 자료구조 설계 및 구축 포함 성능 개선*(2026-11-05, [기존 재구현의 출처](compare/crr.hpp)) 및 [Adaptive Lazy-CRR 보고서](docs/provided/crr.pdf#page=2). 16·8·8비트 분할, 등차 접두부와 지연 구축의 비교 대상이다. 두 문서의 수치와 전처리 설명은 구분했다.
+23. [알고리즘 선정 및 예비 성능 비교 보고서](docs/provided/preliminary.pdf) 및 [ARH80 통합 기술 설계서](docs/provided/arh80.pdf). 메모리 실험의 한계와 리프가 넘칠 때의 선택을 비교했다. 파일별 보존 범위와 원본 해시는 [제공 자료 색인](docs/provided/README.md)에 있다.
+
+### 데이터와 운영체제 문서
+
+24. learnedsystems/SOSD, [gen_uniform.py](https://github.com/learnedsystems/SOSD/blob/f52f4cba01dfcd37f1574551fccef00198863b88/gen_uniform.py), [util.h](https://github.com/learnedsystems/SOSD/blob/f52f4cba01dfcd37f1574551fccef00198863b88/util.h), [benchmark.h](https://github.com/learnedsystems/SOSD/blob/f52f4cba01dfcd37f1574551fccef00198863b88/benchmark.h). 데이터 생성, 파일 앞의 64비트 개수, 로딩과 인덱스 Build의 구분을 확인했다. 과제에서는 파일 열기부터 재므로 SOSD 자체의 Build 수치와 직접 비교하지 않는다.
+25. NumPy [random.randint](https://numpy.org/doc/stable/reference/random/generated/numpy.random.randint.html). sparse 생성의 상한 제외 규칙. [재현용 생성기](tools/gen_sosd_uniform.py)는 시드 42를 사용한다.
+26. Microsoft Learn [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects), [JOBOBJECT_EXTENDED_LIMIT_INFORMATION](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information), [AssignProcessToJobObject](https://learn.microsoft.com/en-us/windows/win32/api/jobapi2/nf-jobapi2-assignprocesstojobobject), [MapViewOfFile](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-mapviewoffile), [VirtualAlloc](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-virtualalloc). 커밋 한도와 작업 집합, 예약과 커밋을 구분하는 근거다.
+27. Linux man-pages [pread(2)](https://man7.org/linux/man-pages/man2/pread.2.html), [mmap(2)](https://man7.org/linux/man-pages/man2/mmap.2.html), [getrusage(2)](https://man7.org/linux/man-pages/man2/getrusage.2.html), [getrlimit(2)](https://man7.org/linux/man-pages/man2/getrlimit.2.html), [mprotect(2)](https://man7.org/linux/man-pages/man2/mprotect.2.html), [커널의 투명한 대형 페이지 문서](https://docs.kernel.org/admin-guide/mm/transhuge.html). §7.11의 매핑 범위 관측과 §7.12의 Linux 이식에 관련된 시스템 인터페이스다.
+
+이 목록은 과거 보고서·코드에 남은 인용과 이번에 대조한 자료를 기준으로 작성했다. ARH80 설계서의 [A1]–[A3]은 원문이 동봉되지 않아 2차 인용 범위에서만 확인할 수 있다. 새로 전달된 자료는 사후 비교 자료로 표시했다.
+개발 당시의 개인별 열람 이력은 저장소에 남아 있지 않다. 서지 검색 링크는 논문을 찾기 위한 경로이며, 링크 자체를 실험의 근거로 삼지 않았다.

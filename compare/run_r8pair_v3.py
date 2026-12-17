@@ -2,7 +2,10 @@
 
 Set ZBI_V3_BENCH or ZBI_V4_BENCH to the corresponding earlier binary.
 Alternatively use ZBI_REFERENCE=r8, crr, bs0, bs or rs to pair a reference
-with v5 batch. By default compare the bundled v2 with v5 in both modes.
+with v5 batch. Use rs_team or rs_trusted for the supplied SplineIndex and
+the shared rs_pair harness. These select the interactive single-call path
+when ZBI_NOHINT=1 and the original planning windows otherwise. rs_trusted
+only skips the optional sortedness check. By default compare the bundled v2 with v5 in both modes.
 ZBI_REFERENCE=probe uses the same binary with coverage and anchors off.
 Optional ZBI_COUNTS=1,1000,... overrides the list of total query counts.
 ZBI_BOTH_CALLS=1 adds individual calls for references other than R8.
@@ -42,7 +45,10 @@ RUNNER = Z/'build'/'job_runner_linux'
 LIMIT = 512000000
 PROGS = {'v2': Z/'build'/'v2'/'zbi_r8bench', 'v5': Z/'build'/'zbi_r8bench'}
 REFERENCE = os.environ.get('ZBI_REFERENCE')
-if REFERENCE:
+TEAM_RS = ('rs_team', 'rs_trusted')
+if REFERENCE in TEAM_RS:
+    PROGS = {name: Z/'build'/'rs_pair' for name in (REFERENCE, 'v5')}
+elif REFERENCE:
     if REFERENCE not in ('r8', 'crr', 'bs0', 'bs', 'rs', 'probe'):
         raise ValueError('unknown ZBI_REFERENCE')
     baseline = Z/'build'/'r8_bench_linux' if REFERENCE == 'r8' else PROGS['v5']
@@ -63,7 +69,7 @@ def execute(args, call, program=None):
     if program == 'probe':
         env.update(ZBI_NOANCHOR='1', ZBI_NOCOVERAGE='1')
     if program is not None:
-        env['ZBI_METHOD'] = program if program in ('crr', 'bs0', 'bs', 'rs') else 'zbi'
+        env['ZBI_METHOD'] = program if program in ('crr', 'bs0', 'bs', 'rs') + TEAM_RS else 'zbi'
     t = time.perf_counter()
     p = subprocess.run([str(x) for x in args], capture_output=True, text=True, env=env)
     wall = (time.perf_counter() - t) * 1000
@@ -89,13 +95,18 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     old, new = PROGS
     cfgs = [(old, 'batch'), (new, 'batch')]
-    if not REFERENCE or (REFERENCE != 'r8' and os.environ.get('ZBI_BOTH_CALLS')):
+    if REFERENCE in TEAM_RS and 'ZBI_NOHINT' in os.environ:
+        cfgs = [(old, 'single'), (new, 'single')]
+    elif not REFERENCE or (REFERENCE != 'r8' and os.environ.get('ZBI_BOTH_CALLS')):
         cfgs.extend([(new, 'single'), (old, 'single')])
     meta = {'programs': {k: {'path': os.path.relpath(v, Z), 'sha256': sha(v)} for k, v in PROGS.items()}, 'runner': os.path.relpath(RUNNER, Z),
             'meminfo_before': meminfo(), 'cpu': int(os.environ.get('RUNNER_CPU', 1)),
             'limit': LIMIT, 'counts': COUNTS, 'repeats': reps, 'seed': SEED, 'nohint': 'ZBI_NOHINT' in os.environ,
             'schedule': 'per (rep, Q): ' + ' '.join(p + c[0] for p, c in cfgs) + ', reversed on even reps (numbered from 1)'}
     rows = []
+    if REFERENCE in TEAM_RS:
+        meta.update(harness='rs_pair', plan_keys=1 << 22, search_keys=1 << 18,
+                    validate=REFERENCE == 'rs_team', spline_sha256=sha(Z/'compare/rs_team/src/spline.hpp'))
     for ds in ['dense', 'sparse']:
         data = DATA/f'uniform_{ds}_200M_uint32'
         hit, miss = R8Q/ds/'queries.hit.bin', R8Q/ds/'queries.miss.bin'
@@ -149,7 +160,8 @@ def summarize(out, rows, reps):
     diff = [k for k, v in sums.items() if len(v) != 1]
     if diff: raise RuntimeError(f'checksums differ between runs: {diff}')
     demand = '질의 수 선언 없음' if meta.get('nohint') else '질의 수 선언'
-    L = [f'# R8 프로토콜 짝 측정 · {old} 대 {new} · {demand}', '',
+    protocol = '중간보고서 RadixSpline' if meta.get('harness') == 'rs_pair' else 'R8 프로토콜'
+    L = [f'# {protocol} 짝 측정 · {old} 대 {new} · {demand}', '',
          f'최대 질의 수에서 두 구현의 답을 모두 검증했다. 총 {len(rows)}회 실행에서 데이터와 질의 수가 같은 경우 체크섬이 일치했다.',
          f'실행기가 관측한 최대 커밋은 {max(r["peak_job_commit_bytes"] for r in rows) / 1e6:.2f} MB다.', '',
          f'질의 수마다 {reps}회 반복했다. 회차별로 실행 순서를 뒤집었다. 시간은 빌드와 검색을 합한 평균(ms)이다.',

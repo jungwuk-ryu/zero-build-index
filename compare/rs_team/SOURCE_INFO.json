@@ -1,0 +1,12 @@
+{
+  "package": "SOSD project proposal A / two-stage RadixSpline",
+  "baseline_executable_sha256": "b85960e8f947d31143e86e2d432547a968819c0a58d39da1552cb92377f4ab53",
+  "core_original_files": {
+    "spline.hpp": "80ed70db407c32f1aea63c9fb3c886eba481ba6bfd0ec6e5a21a1dba00d608d3",
+    "platform.hpp": "77b4542867d003fa5114fa75b508dfc078ccb3ddc0336606d167cb6acf431e57",
+    "job_runner.cpp": "bd6f36e472f4ab8c39203c9a9987ba4ddc45cabb634b1ca3f819fbc251370683"
+  },
+  "entry_point": "main.cpp from baseline; removed ARH80 include, dispatch and metadata only",
+  "compiler_options": "MSVC x64 /std:c++20 /O2 /EHsc /W4 /utf-8 /DNDEBUG",
+  "job_limit_bytes": 512000000
+}

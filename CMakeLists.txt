@@ -46,6 +46,29 @@ if(MINGW)
   target_link_options(zbi_r8bench PRIVATE -municode)   # wmain on Windows
 endif()
 
+# The midterm index is a separate C++20 target. Preserve all original files.
+set(rs_src "${CMAKE_CURRENT_SOURCE_DIR}/compare/rs_team/src")
+zbi_tool(rs_pair compare/rs_pair.cpp)
+target_compile_features(rs_pair PRIVATE cxx_std_20)
+if(WIN32)
+  target_include_directories(rs_pair PRIVATE "${rs_src}")
+  if(MINGW)
+    target_link_options(rs_pair PRIVATE -municode)
+  endif()
+else()
+  set(rs_port "${CMAKE_CURRENT_BINARY_DIR}/rs_posix")
+  configure_file("${rs_src}/spline.hpp" "${rs_port}/spline.hpp" COPYONLY)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${rs_src}/platform.hpp")
+  file(READ "${rs_src}/platform.hpp" rs_platform)
+  string(FIND "${rs_platform}" "template<class T> uint32_t lower(" rs_offset)
+  if(rs_offset LESS 0)
+    message(FATAL_ERROR "Cannot locate original RadixSpline search helpers")
+  endif()
+  string(SUBSTRING "${rs_platform}" ${rs_offset} -1 RS_SEARCH_HELPERS)
+  configure_file(compare/rs_posix/platform.hpp.in "${rs_port}/platform.hpp" @ONLY)
+  target_include_directories(rs_pair PRIVATE "${rs_port}")
+endif()
+
 # The team's own Windows harness, unmodified (compare/r8_team): the R8
 # benchmark and the Job object runner used by compare/run_experiment.py.
 if(WIN32)

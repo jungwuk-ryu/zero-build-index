@@ -4,6 +4,7 @@
   python3 scripts/make_figures.py          -> docs/figures/<name>.{light,dark}.svg
 
   v5_vs_team     paired total-time ratios for the five v5 baselines
+  v5_midterm     original midterm RadixSpline / v5 pairs, with planning
   v5_total_time  build + all queries for the reimplemented RadixSpline / v5 pairs
 
 Historical plots (pass --legacy):
@@ -15,7 +16,7 @@ Historical plots (pass --legacy):
   v3_vs_v2     paired v2 / v3 time ratio per cell, 95% interval
                (results/r8proto/v3pair/summary.md, REPORT 7.8)
 
-The v5 panels use the archived batch measurements in results/v5/.
+The v5 panels use the batch measurements in results/v5/ and results/v5_midterm/.
 """
 import argparse
 import csv
@@ -225,17 +226,17 @@ def fig_v3_vs_v2(theme):
     return fig
 
 
-BASELINES = {"rs": "RadixSpline", "r8": "R8", "crr": "CRR", "bs": "BS", "bs0": "bs0"}
+BASELINES = {"rs": "RS (reimpl.)", "r8": "R8", "crr": "CRR", "bs": "BS", "bs0": "bs0"}
 QUERIES = {1: "1", 10: "10", 100: "100", 1000: "1K", 10000: "10K", 30000: "30K",
            100000: "100K", 1000000: "1M", 10000000: "10M", 50000000: "50M"}
 
 
-def v5_pairs():
+def v5_pairs(archive, refs):
     """Keep v5 times paired with their own reference and repetition."""
     out = {}
-    for ref in BASELINES:
+    for ref in refs:
         samples = {}
-        with (ROOT / "results" / "v5" / ref / "samples.csv").open(newline="") as f:
+        with (ROOT / "results" / archive / ref / "samples.csv").open(newline="") as f:
             for r in csv.DictReader(f):
                 key = (r["dataset"], int(r["queries"]), int(r["repetition"]), r["program"])
                 if r["call"] != "batch" or key in samples:
@@ -279,8 +280,8 @@ def fig_v5_team(theme, pairs):
     return fig
 
 
-def fig_v5_time(theme, pairs):
-    """Use only the v5 trials paired with the midterm RadixSpline reimplementation."""
+def fig_v5_time(theme, pairs, ref, label):
+    """Use only the v5 trials paired with the selected RadixSpline version."""
     t = THEMES[theme]
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), facecolor=t["surface"], sharey=True)
     fig.subplots_adjust(left=.076, right=.974, top=.81, bottom=.16, wspace=.11)
@@ -294,8 +295,8 @@ def fig_v5_time(theme, pairs):
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,g}"))
         ax.yaxis.set_minor_locator(NullLocator())
         ax.set_title(ds.upper(), pad=10, color=t["ink"])
-        for idx, name, marker in [(1, "ZBI v5", "o"), (0, "RadixSpline (reimplemented)", "s")]:
-            values = [pairs[ds, "rs", q][idx] for q in QUERIES]
+        for idx, name, marker in [(1, "ZBI v5", "o"), (0, label, "s")]:
+            values = [pairs[ds, ref, q][idx] for q in QUERIES]
             ax.plot(list(QUERIES), values, color=t["series"][1-idx], label=name,
                     marker=marker, markersize=6, markeredgecolor=t["surface"], linewidth=2)
     axes[0].set_ylabel("Build + search (ms)")
@@ -313,9 +314,11 @@ def main():
         plots = [("total_time", fig_total_time), ("speedup", fig_speedup), ("v3_vs_v2", fig_v3_vs_v2)]
     else:
         plt.rcParams["svg.hashsalt"] = "zbi-v5"
-        pairs = v5_pairs()
+        pairs = v5_pairs("v5", BASELINES)
+        midterm = v5_pairs("v5_midterm", ["rs_team"])
         plots = [("v5_vs_team", lambda theme: fig_v5_team(theme, pairs)),
-                 ("v5_total_time", lambda theme: fig_v5_time(theme, pairs))]
+                 ("v5_total_time", lambda theme: fig_v5_time(theme, pairs, "rs", "RadixSpline (reimplemented)")),
+                 ("v5_midterm", lambda theme: fig_v5_time(theme, midterm, "rs_team", "RadixSpline (midterm)"))]
     for name, make in plots:
         for theme in THEMES:
             fig = make(theme)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# From a fresh clone to a checked build, on Linux (x86-64).  Needs: a C++17
+# From a fresh clone to a checked build, on Linux (x86-64).  Needs: a C++20
 # compiler, CMake >= 3.16, Python 3 with numpy.
 #
 #   bash scripts/quickstart.sh                 20M-key files, random checks, demo, mini benchmark (~2 min)
@@ -27,6 +27,7 @@ echo "== 1/5 build (cmake, Release)"
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release > "$WORK/cmake.log"
 cmake --build build -j "$JOBS" >> "$WORK/cmake.log" || { tail -30 "$WORK/cmake.log"; exit 1; }
 echo "   ok: build/zbi build/bench build/verify ..."
+python3 compare/test_rs_pair.py
 
 echo "== 2/5 data ($TAG keys per file, in $DATA)"
 if [ ! -f "$DATA/uniform_dense_${TAG}_uint32" ] || [ ! -f "$DATA/uniform_sparse_${TAG}_uint32" ]; then

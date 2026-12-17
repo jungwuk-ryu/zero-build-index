@@ -1,0 +1,10 @@
+RS_PAIR_OK
+rs_team dense counts= 10 orders=2 mismatches=0
+rs_team sparse counts= 10 orders=2 mismatches=0
+rs_trusted dense counts= 10 orders=2 mismatches=0
+rs_trusted sparse counts= 10 orders=2 mismatches=0
+rs_team_single dense counts= 8 orders=2 mismatches=0
+rs_team_single sparse counts= 8 orders=2 mismatches=0
+rs_trusted_single dense counts= 8 orders=2 mismatches=0
+rs_trusted_single sparse counts= 8 orders=2 mismatches=0
+RS_REPLAY_OK runs=288 answers=980563552 mismatches=0

@@ -26,6 +26,9 @@ cmake --build build --config Release -j | Out-File -Append (Join-Path $Work 'cma
 if ($LASTEXITCODE -ne 0) { Get-Content (Join-Path $Work 'cmake.log') -Tail 30; throw 'build failed' }
 Write-Host '   ok: build\zbi.exe build\bench.exe build\gen_queries.exe build\zbi_r8bench.exe'
 
+& $Py compare/test_rs_pair.py
+if ($LASTEXITCODE -ne 0) { throw 'RadixSpline paired harness check failed' }
+
 Write-Host "== 2/4 data ($Tag keys per file, in $Data)"
 $Dense = Join-Path $Data "uniform_dense_${Tag}_uint32"
 $Sparse = Join-Path $Data "uniform_sparse_${Tag}_uint32"
