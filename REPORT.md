@@ -2211,7 +2211,8 @@ $ printf '%s\n' "18 41 2651188809 4294967294" "find 19 2651188810 4294967295" qu
 
 ### 설계에 사용한 개념과 근거
 
-아래 표는 이 저장소의 설계 설명과 각 문헌을 연결한다. [1]–[12]는 v5 개발 당시 보고서에 기록된 논문이다.
+아래 표는 이 저장소의 설계 설명과 각 문헌을 연결한다. [1]–[12]는 v1–v3 개발에서 설계 근거로 삼아 v3 보고서(커밋 `31d9c7c`)에 기록한 논문이고,
+v5에서 링크를 붙였다. [28]–[31]은 v3의 정리 5·15와 §7.9-9가 다루는 문제와 같은 계열의 문헌으로, 개발 중에는 인용하지 않았고 뒤에 대조해 더했다.
 각 논문에서 다룬 문제와 이 프로젝트가 별도로 검증한 주장을 구분한다. 비용 상수, 전환점, 접근 횟수 및 속도 배율은 이 저장소의 분석과 실험에서 얻었다.
 
 | 보고서의 설계 | 관련 연구 | 적용한 원리와 적용 범위 |
@@ -2219,7 +2220,7 @@ $ printf '%s\n' "18 41 2651188809 4294967294" "find 19 2651188810 4294967295" qu
 | 위치 예측과 정답 확인 (§2.2–2.6, §3.1) | [3]–[5], [11] | 정렬된 키 사이의 상대 위치로 후보를 구한다. 분포가 균일할 때 보간 탐색에 유리한 평균 비용과 실제 파일의 최악 비용을 구분한다. v5는 첫 위치의 경계를 확인하고 보간이 실패하면 이진 탐색으로 범위를 줄인다. |
 | 블록 경계, 표본, radix 디렉터리 (§2.3, §7.3, §7.11) | [1], [11], [12] | 키에서 순위를 예측하고 후보 구간 안에서 정확한 위치를 찾는다. v5의 블록당 첫 키와 256키 표본은 정렬 순서로 범위를 보장한다. PGM의 오차 보장이나 RadixSpline의 모델 구축 비용을 v5의 성능 보장으로 쓰지 않는다. |
 | 빗나간 구간만 정제 (§2.4–2.5) | [6] | 질의에서 얻은 정보를 다음 질의에 남긴다. ZBI는 정렬된 원본을 읽기 전용으로 두고 관측한 키와 위치를 별도 디렉터리에 저장한다. |
-| 직접 읽기와 매핑의 전환, 모델 생성 시점 (§2.7–2.9, §3, §7.5, §7.11) | [7], [8] | 반복 비용과 한 번 내는 비용을 비교하는 스키 대여 문제를 적용한다. 질의 수를 알 때와 모를 때를 구분한다. 고정 비용 모형의 경쟁비는 실제 페이지 폴트 시간을 보장하지 않는다. |
+| 직접 읽기와 매핑의 전환, 모델 생성 시점 (§2.7–2.9, §3, §7.5, §7.11) | [7], [8], [28]–[31] | 반복 비용과 한 번 내는 비용을 비교하는 스키 대여 문제를 적용한다. 질의 수를 알 때와 모를 때를 구분한다. 고정 비용 모형의 경쟁비는 실제 페이지 폴트 시간을 보장하지 않는다. |
 | 묶음 검색 (§2.10, §7.4) | [9], [10] | 독립적인 질의들을 번갈아 진행하고 필요한 주소를 미리 요청해 메모리 지연을 겹친다. 16개 레인은 단일 스레드에서 처리한다. SIMD와 미리 읽기는 구현 최적화로 분류한다. |
 | 데이터와 시간 경계 (§1, §5, §7.12) | [2], [13], [18]–[21] | SOSD의 정렬된 정수 파일을 쓰고 과제의 첫 위치·부재 판정에 맞춰 검증한다. 원본 파일 열기와 질의 중 생성한 인덱스 비용까지 반영한다. |
 
@@ -2264,6 +2265,13 @@ $ printf '%s\n' "18 41 2651188809 4294967294" "find 19 2651188810 4294967295" qu
 25. NumPy [random.randint](https://numpy.org/doc/stable/reference/random/generated/numpy.random.randint.html). sparse 생성의 상한 제외 규칙. [재현용 생성기](tools/gen_sosd_uniform.py)는 시드 42를 사용한다.
 26. Microsoft Learn [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects), [JOBOBJECT_EXTENDED_LIMIT_INFORMATION](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information), [AssignProcessToJobObject](https://learn.microsoft.com/en-us/windows/win32/api/jobapi2/nf-jobapi2-assignprocesstojobobject), [MapViewOfFile](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-mapviewoffile), [VirtualAlloc](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-virtualalloc). 커밋 한도와 작업 집합, 예약과 커밋을 구분하는 근거다.
 27. Linux man-pages [pread(2)](https://man7.org/linux/man-pages/man2/pread.2.html), [mmap(2)](https://man7.org/linux/man-pages/man2/mmap.2.html), [getrusage(2)](https://man7.org/linux/man-pages/man2/getrusage.2.html), [getrlimit(2)](https://man7.org/linux/man-pages/man2/getrlimit.2.html), [mprotect(2)](https://man7.org/linux/man-pages/man2/mprotect.2.html), [커널의 투명한 대형 페이지 문서](https://docs.kernel.org/admin-guide/mm/transhuge.html). §7.11의 매핑 범위 관측과 §7.12의 Linux 이식에 관련된 시스템 인터페이스다.
+
+### v3 설계와 관련해 추가한 문헌
+
+28. D. D. Sleator, R. E. Tarjan (1985). [Amortized Efficiency of List Update and Paging Rules](https://doi.org/10.1145/2786.2793). Communications of the ACM 28(2). 온라인 규칙을 사후 최적과 비교하는 경쟁 분석의 출발점. 정리 5·15의 "사후 최적의 몇 배 이내"가 이 틀이다.
+29. A. R. Karlin, M. S. Manasse, L. A. McGeoch, S. Owicki (1994). [Competitive Randomized Algorithms for Nonuniform Problems](https://doi.org/10.1007/BF01189993). Algorithmica 11(6). 무작위 스키 대여의 e/(e−1) ≈ 1.58 경쟁비. AGENTS.md 7.1에서 결정적 규칙(정리 15 (나)의 ≈2.4배)을 개선할 방향으로 든 수치의 출처다.
+30. Z. Lotker, B. Patt-Shamir, D. Rawitz (2012). [Rent, Lease, or Buy: Randomized Algorithms for Multislope Ski Rental](https://doi.org/10.1137/100794018). SIAM Journal on Discrete Mathematics 26(2). [공개 원고](https://arxiv.org/abs/0802.2832)(STACS 2008). 빌드 비용과 사용 단가가 다른 선택지가 여럿인 스키 대여. 정리 15의 세 갈래(탐침 / 표본 모델 / 테이블)가 이 문제의 한 경우다. 정리 15의 경쟁비는 이 논문의 결과를 쓰지 않고 이 저장소에서 따로 보였다.
+31. A. Crotty, V. Leis, A. Pavlo (2022). [Are You Sure You Want to Use MMAP in Your Database Management System?](https://www.cidrdb.org/cidr2022/papers/p13-crotty.pdf) CIDR. 파일 매핑의 페이지 폴트·TLB 비용과 명시적 읽기의 비교. 블록을 위치 지정 읽기로 빌리다가 매핑으로 사는 규칙(§2.7)과, 매핑 폴트 비용이 캐시 상태에 따라 달라 그 가격이 상수일 수 없다는 §7.9-9의 관찰과 관련된다.
 
 이 목록은 과거 보고서·코드에 남은 인용과 이번에 대조한 자료를 기준으로 작성했다. ARH80 설계서의 [A1]–[A3]은 원문이 동봉되지 않아 2차 인용 범위에서만 확인할 수 있다. 새로 전달된 자료는 사후 비교 자료로 표시했다.
 개발 당시의 개인별 열람 이력은 저장소에 남아 있지 않다. 서지 검색 링크는 논문을 찾기 위한 경로이며, 링크 자체를 실험의 근거로 삼지 않았다.
