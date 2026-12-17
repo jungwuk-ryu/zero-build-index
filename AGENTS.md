@@ -80,7 +80,7 @@ SOSD `uniform_dense_200M_uint32`·`uniform_sparse_200M_uint32`(uint32 키 2억 �
 
 용어(자세한 것은 `REPORT.md` §1.2, §2, §7):
 - **Q**: 한 프로세스가 받는 질의 수. **묶음(batch)**: 여러 키를 한 번에 넘기는 호출. **하나씩(single)**: 키마다 한 번 호출.
-- **RadixSpline(RS)**은 팀의 최종 선택이다. 중간보고서 원본은 `compare/rs_team/src/spline.hpp`의 `SplineIndex`(`rs_team`), 기존 재구현은 `bench/baselines.hpp`의 `ChunkedRS`(`rs`)다. 원본 패키지와 재구현의 측정 기록을 구분한다.
+- **RadixSpline(RS)**은 팀이 중간보고서에서 선택한 자료구조다(이 저장소는 최종 보고서의 ZBI이고 RS는 비교 기준선이다). 중간보고서 원본은 `compare/rs_team/src/spline.hpp`의 `SplineIndex`(`rs_team`), 기존 재구현은 `bench/baselines.hpp`의 `ChunkedRS`(`rs`)다. 원본 패키지와 재구현의 측정 기록을 구분한다.
 - **R8**은 팀이 제공한 별도의 압축 인덱스다. 빌드에서 파일 전체를 읽는다. 팀 패키지 원본은 `compare/r8_team/`(Windows 하니스·Job 러너 포함)이고,
   Linux에서는 그 `r8_search.cpp`를 Linux 하니스(`compare/r8_linux/r8_bench_linux.cpp`)로 감싸 그대로 컴파일했다.
 - **CRR**: 팀 개선 보고서의 구조(분할 Header·Rank·Low + 등차 접두부). 원 코드를 받지 못해 보고서대로 재구현했다(`compare/crr.hpp`).

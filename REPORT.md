@@ -122,7 +122,7 @@ CRR와 Q 1천–3만 근처의 bs0·정렬 검사를 생략한 RadixSpline에서
 
 ### 1.2 비교 대상: 팀이 지금까지 만든 구현들
 
-팀이 선택한 자료구조는 **RadixSpline**이다. §7.12는 팀이 제공한 중간보고서 [`SplineIndex`](compare/rs_team/src/spline.hpp)를 측정했다.
+중간보고서에서 팀이 선택한 자료구조는 **RadixSpline**이다. 이 최종 보고서의 ZBI는 아래 구현들을 기준선으로 비교한다. §7.12는 팀이 제공한 중간보고서 [`SplineIndex`](compare/rs_team/src/spline.hpp)를 측정했다.
 §5.2와 §7.11의 RS는 팀 중간보고서를 토대로 재구현한 [`ChunkedRS`](bench/baselines.hpp)다.
 R8은 팀에서 제공한 별도의 압축 인덱스다. R8 프로토콜은 여러 구현을 같은 조건에서 실행하는 측정 방식을 가리킨다.
 
